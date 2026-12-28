@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     zoho_dc: str = "com"
     zoho_module: str = "Call_Logs"                 # confirmed live 2026-07-10 (custom module)
     zoho_transcript_field: str = "Transcript_Text"  # confirmed live; `Transcript` field is empty
+    # Zoho Social MCP server URL from mcp.zoho.com. Embeds a secret key: never log it.
+    zoho_mcp_url: str = ""
 
     # Google Places API (New) — competitor reviews; API-key auth (not OAuth)
     google_places_api_key: str = ""

@@ -28,7 +28,7 @@ _url = config.get_main_option("sqlalchemy.url") or os.environ.get(
     "DATABASE_URL",
     "postgresql+psycopg://athena:athena@localhost:5432/athena",
 )
-config.set_main_option("sqlalchemy.url", _url)
+config.set_main_option("sqlalchemy.url", _url.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
