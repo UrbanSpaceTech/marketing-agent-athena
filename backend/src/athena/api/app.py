@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from athena.ai.limits import LimitExceeded
 from athena.config import Settings
 from athena.logging_setup import configure_logging, get_logger
 
@@ -25,6 +27,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="Athena AI Marketing Pipeline", lifespan=lifespan)
+
+    @app.exception_handler(LimitExceeded)
+    def limit_exceeded(_request: Request, exc: LimitExceeded) -> JSONResponse:
+        log.warning("ai limit reached", extra={"path": _request.url.path})
+        return JSONResponse(status_code=429, content={"detail": str(exc)})
 
     @app.get("/health")
     def health() -> dict[str, str]:

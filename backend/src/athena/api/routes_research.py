@@ -2,13 +2,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from athena.api import schemas
-from athena.api.deps import get_llm, get_session
+from athena.api.deps import ai_limits, get_llm, get_session
 from athena.features import research
 
 router = APIRouter(prefix="/research", tags=["research"])
 
 
 @router.get("/internet-trends", response_model=schemas.TrendsOut,
+            dependencies=[ai_limits("internet_trends")],
             summary="Search-interest trends in self-storage keywords + 5 suggested titles")
 def internet_trends(session: Session = Depends(get_session), llm=Depends(get_llm)):
     """Top keyword search volumes this week, with 5 AI post titles feeding the Generate handoff."""
@@ -23,6 +24,7 @@ def customer_questions(session: Session = Depends(get_session)):
 
 
 @router.get("/customer-insights", response_model=schemas.CustomerInsightsResponse,
+            dependencies=[ai_limits("customer_insights")],
             summary="Monthly AI summary of customer chats + 5 suggested titles")
 def customer_insights(session: Session = Depends(get_session), llm=Depends(get_llm)):
     """Top requested services/features/promotions from customer chats, with Generate handoff."""
@@ -30,6 +32,7 @@ def customer_insights(session: Session = Depends(get_session), llm=Depends(get_l
 
 
 @router.get("/social-reviews", response_model=schemas.SocialResponse,
+            dependencies=[ai_limits("social_reviews")],
             summary="Social comments & Google reviews insights + 5 suggested titles")
 def social_reviews(session: Session = Depends(get_session), llm=Depends(get_llm)):
     """Views, comment topics, and review aggregation, with Generate handoff."""
@@ -37,6 +40,7 @@ def social_reviews(session: Session = Depends(get_session), llm=Depends(get_llm)
 
 
 @router.get("/competitor", response_model=schemas.CompetitorResponse,
+            dependencies=[ai_limits("competitor")],
             summary="Competitor activity & recommendations + 5 suggested titles")
 def competitor(competitor: str | None = None, session: Session = Depends(get_session),
                llm=Depends(get_llm)):

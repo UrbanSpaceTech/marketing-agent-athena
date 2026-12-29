@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from athena.api import schemas
-from athena.api.deps import get_llm, get_session
+from athena.api.deps import ai_limits, get_llm, get_session
 from athena.features.home import build_engagement_graph, weekly_kpi
 
 router = APIRouter(prefix="/home", tags=["home"])
@@ -18,6 +18,7 @@ def weekly_kpi_endpoint(session: Session = Depends(get_session)):
 
 
 @router.get("/weekly-engagement", response_model=schemas.EngagementSummaryOut,
+            dependencies=[ai_limits("weekly_engagement")],
             summary="Weekly engagement: top post + AI comment insights")
 def weekly_engagement_endpoint(session: Session = Depends(get_session), llm=Depends(get_llm)):
     """Top-performing post this week plus an AI reading of comment themes, sentiment, and feedback."""

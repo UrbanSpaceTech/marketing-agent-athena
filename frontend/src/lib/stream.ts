@@ -12,7 +12,11 @@ interface StreamEvent {
 export async function streamNdjson<T>(url: string, init: RequestInit,
                                       onProgress: (p: StreamProgress) => void): Promise<T> {
   const res = await fetch(url, init);
-  if (!res.ok || !res.body) throw new Error(`${res.status} ${res.statusText}`);
+  if (!res.ok || !res.body) {
+    let detail = "";
+    try { detail = String((await res.json())?.detail ?? ""); } catch { /* non-JSON body */ }
+    throw new Error(detail || `${res.status} ${res.statusText}`);
+  }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

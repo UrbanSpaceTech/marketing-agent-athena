@@ -39,8 +39,17 @@ def _hermetic_modes(monkeypatch):
         monkeypatch.setenv(k, "fixture")
     monkeypatch.setenv("SOCIAL_PROVIDER", "meta")
     monkeypatch.setenv("LLM_MODE", "fake")
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("DAILY_TOKEN_LIMIT", "1000000")
     monkeypatch.setenv("IMAGE_MODE", "fake")
     monkeypatch.setenv("CANVA_MODE", "fake")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_ai_limits():
+    """The AI limits count in memory, so one test's requests must not use up another's."""
+    from athena.ai import limits
+    limits.reset()
 
 
 @pytest.fixture
