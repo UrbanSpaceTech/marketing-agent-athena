@@ -32,7 +32,7 @@ Open `docker-compose.yml` and fill values in the `x-app-env: &app_env` block (on
 - **`x-app-env` → `DATABASE_URL`** — must match the three above and point at the `postgres` host:
   `postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@postgres:5432/<POSTGRES_DB>`
 - **Modes** — set `SOURCE_MODE`, `LLM_MODE`, `IMAGE_MODE`, `CANVA_MODE` (and any per-source override) to `live` where you want real APIs; `fixture`/`fake` otherwise.
-- **Secrets** — `CLAUDE_API_KEY`, `GEMINI_API_KEY`, Canva/Meta/Google/Zoho tokens.
+- **Secrets** — `CLAUDE_API_KEY` or `OPENROUTER_API_KEY` (see `LLM_PROVIDER`), `GEMINI_API_KEY`, Canva/Meta/Google/Zoho tokens.
 - **`SERVE_FRONTEND`** *(optional)* — default `true`; set `false` to serve the API only (no dashboard at `/`).
 - Vars marked `(optional)` have safe built-in defaults; leave blank to use them.
 

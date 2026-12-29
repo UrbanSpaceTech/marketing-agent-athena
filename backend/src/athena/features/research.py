@@ -18,6 +18,12 @@ def suggest_titles(session: Session, llm: LLMClient, source: str, context: str) 
         schema=TitleSuggestions)
 
 
+def _no_data(**fields) -> dict:
+    """A research result with nothing to work from. Claude is not asked: given empty
+    sections it invents an answer (for competitors, claims about a real company)."""
+    return {**fields, "titles": [], "prefill_prompt": "", "has_data": False}
+
+
 def research_internet_trends(session: Session, llm: LLMClient) -> dict:
     # Scope to the latest ingested window and dedupe by keyword server-side: the same
     # keyword recurs across windows/source_ids (the unique key is source_id+window_date,
@@ -32,10 +38,13 @@ def research_internet_trends(session: Session, llm: LLMClient) -> dict:
                 .order_by(func.max(KeywordVolume.weekly_search_volume).desc())
                 .limit(5).all())
     keywords = [{"keyword": kw, "weekly_search_volume": vol} for kw, vol in rows]
+    if not keywords:
+        return _no_data(keywords=[])
     context = "Top search keywords this week:\n" + "\n".join(
         f"- {k['keyword']}: {k['weekly_search_volume']}/wk" for k in keywords)
     titles = suggest_titles(session, llm, "internet_trends", context)
-    return {"keywords": keywords, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt}
+    return {"keywords": keywords, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt,
+            "has_data": True}
 
 
 def extract_customer_questions(session: Session) -> dict:
@@ -86,16 +95,16 @@ def customer_insights_summary(session: Session, llm: LLMClient,
     transcripts = [t for (t,) in session.query(ZohoChat.transcript)
                    .filter(ZohoChat.window_date >= since).all()]
     if not transcripts:
-        insights = CustomerInsights(summary="No customer chats in the past month.")
-    else:
-        body = "\n---\n".join(transcripts)
-        insights = llm.structured(
-            system=resolve_agent_prompt(session, "customer_insights"),
-            user=f"Chat transcripts:\n{body}", schema=CustomerInsights)
+        return _no_data(insights=CustomerInsights(summary="No customer chats in the past month."))
+    body = "\n---\n".join(transcripts)
+    insights = llm.structured(
+        system=resolve_agent_prompt(session, "customer_insights"),
+        user=f"Chat transcripts:\n{body}", schema=CustomerInsights)
     context = (f"Top services: {insights.top_services}; features: {insights.top_features}; "
                f"promotions: {insights.top_promotions}. {insights.summary}")
     titles = suggest_titles(session, llm, "customer_insights", context)
-    return {"insights": insights, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt}
+    return {"insights": insights, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt,
+            "has_data": True}
 
 
 def research_social_reviews(session: Session, llm: LLMClient,
@@ -115,22 +124,22 @@ def research_social_reviews(session: Session, llm: LLMClient,
     # the fixture-pinned comments/reviews tables were empty). Empty sections get a
     # deterministic message instead; only non-empty sections reach the prompt.
     if not comments and not reviews:
-        insights = SocialReviewInsights(review_summary="No comments or reviews ingested yet.")
-    else:
-        sections = []
-        if comments:
-            sections.append("Comments:\n" + "\n".join(f"- {c}" for c in comments))
-        if reviews:
-            sections.append("Reviews:\n" + "\n".join(f"- {r}" for r in reviews))
-        insights = llm.structured(
-            system=resolve_agent_prompt(session, "social_review_analyst"),
-            user="\n\n".join(sections), schema=SocialReviewInsights)
-        if not reviews:
-            insights.review_summary = "No Google reviews ingested yet."
+        return _no_data(views=views, insights=SocialReviewInsights(
+            review_summary="No comments or reviews ingested yet."))
+    sections = []
+    if comments:
+        sections.append("Comments:\n" + "\n".join(f"- {c}" for c in comments))
+    if reviews:
+        sections.append("Reviews:\n" + "\n".join(f"- {r}" for r in reviews))
+    insights = llm.structured(
+        system=resolve_agent_prompt(session, "social_review_analyst"),
+        user="\n\n".join(sections), schema=SocialReviewInsights)
+    if not reviews:
+        insights.review_summary = "No Google reviews ingested yet."
     titles = suggest_titles(session, llm, "social_reviews",
                             f"Views: {views}. Topics: {insights.comment_topics}. {insights.review_summary}")
-    return {"views": views, "insights": insights,
-            "titles": titles.titles, "prefill_prompt": titles.prefill_prompt}
+    return {"views": views, "insights": insights, "titles": titles.titles,
+            "prefill_prompt": titles.prefill_prompt, "has_data": True}
 
 
 def research_competitor(session: Session, llm: LLMClient,
@@ -162,6 +171,10 @@ def research_competitor(session: Session, llm: LLMClient,
     if competitor:
         review_q = review_q.filter(CompetitorReview.competitor == competitor)
     reviews = review_q.order_by(CompetitorReview.window_date.desc()).limit(20).all()
+    if not posts and not reviews:
+        about = f"for {competitor}" if competitor else "for any competitor"
+        return _no_data(insights=CompetitorInsights(
+            activity_summary=f"No posts or reviews ingested {about} yet."))
 
     context = ("Competitor posts:\n" +
                "\n".join(f"- [{c}] {t} ({likes} likes, {comments} comments)"
@@ -175,4 +188,5 @@ def research_competitor(session: Session, llm: LLMClient,
     recos = "; ".join(f"{r.title}: {r.detail}" for r in insights.recommendations)
     titles = suggest_titles(session, llm, "competitor",
                             f"{insights.activity_summary} Recommendations: {recos}")
-    return {"insights": insights, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt}
+    return {"insights": insights, "titles": titles.titles, "prefill_prompt": titles.prefill_prompt,
+            "has_data": True}

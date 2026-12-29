@@ -3,6 +3,9 @@
 const PREFIX = "athena:cache:v1:";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Outside PREFIX, so clearing the cached results keeps it. */
+const SETTINGS_KEY = "athena:cache-settings";
+
 interface Entry<T> { v: 1; expiresAt: number; data: T }
 
 export function cacheGet<T>(key: string): T | undefined {
@@ -44,5 +47,15 @@ export function cacheDeletePrefix(prefix: string): void {
       const k = localStorage.key(i);
       if (k !== null && k.startsWith(full)) localStorage.removeItem(k);
     }
+  } catch { /* best-effort */ }
+}
+
+/** Drops every cached result when the backend's settings differ from the ones they were
+ *  saved under, so sample text can't show up as "Live AI" (or old data as new). */
+export function syncCacheWithSettings(settings: string): void {
+  try {
+    if (localStorage.getItem(SETTINGS_KEY) === settings) return;
+    cacheDeletePrefix("");
+    localStorage.setItem(SETTINGS_KEY, settings);
   } catch { /* best-effort */ }
 }

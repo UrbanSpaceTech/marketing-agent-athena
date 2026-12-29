@@ -28,31 +28,35 @@ def build_aggregator_graph(session: Session, llm: LLMClient):
     """
     make_session = sessionmaker(bind=session.get_bind())
 
-    def _finding(source: str, summary: str) -> dict:
-        return {"findings": [{"source": source, "summary": summary}]}
+    def _finding(source: str, data: dict, summary: str) -> dict:
+        # A source with no data contributes nothing, so synthesis never reads filler.
+        return {"findings": [{"source": source, "summary": summary}] if data["has_data"] else []}
 
     def internet_trends_node(_: AggState) -> dict:
         with make_session() as s:
             data = research.research_internet_trends(s, llm)
         kws = ", ".join(k["keyword"] for k in data["keywords"]) or "none"
-        return _finding("internet_trends", f"Top keywords: {kws}. {data['prefill_prompt']}")
+        return _finding("internet_trends", data, f"Top keywords: {kws}. {data['prefill_prompt']}")
 
     def customer_insights_node(_: AggState) -> dict:
         with make_session() as s:
             data = research.customer_insights_summary(s, llm)
-        return _finding("customer_insights", data["insights"].summary)
+        return _finding("customer_insights", data, data["insights"].summary)
 
     def social_reviews_node(_: AggState) -> dict:
         with make_session() as s:
             data = research.research_social_reviews(s, llm)
-        return _finding("social_reviews", f"Views {data['views']}. {data['insights'].review_summary}")
+        return _finding("social_reviews", data, f"Views {data['views']}. {data['insights'].review_summary}")
 
     def competitor_node(_: AggState) -> dict:
         with make_session() as s:
             data = research.research_competitor(s, llm)
-        return _finding("competitor", data["insights"].activity_summary)
+        return _finding("competitor", data, data["insights"].activity_summary)
 
     def synthesis_node(state: AggState) -> dict:
+        if not state["findings"]:
+            return {"result": AggregatedRecommendations(
+                rationale="No data yet to base recommendations on.")}
         body = "\n".join(f"[{f['source']}] {f['summary']}" for f in state["findings"])
         log.info("aggregator synthesis", extra={"n_findings": len(state["findings"])})
         with make_session() as s:
@@ -89,10 +93,12 @@ def aggregated_recommendations_stream(session: Session, llm: LLMClient):
     total = 5
     step = 0
     rec: AggregatedRecommendations | None = None
+    has_data = False
     yield {"event": "progress", "step": 0, "total": total, "label": "Starting…"}
     for update in graph.stream({"findings": [], "result": None}, stream_mode="updates"):
         for node, values in update.items():
             step += 1
+            has_data = has_data or bool((values or {}).get("findings"))
             yield {"event": "progress", "step": step, "total": total,
                    "label": _NODE_LABEL.get(node, node)}
             if node == "synthesis":
@@ -101,7 +107,7 @@ def aggregated_recommendations_stream(session: Session, llm: LLMClient):
         raise RuntimeError("aggregator stream ended without a synthesis result")
     yield {"event": "result",
            "data": {"titles": [t.model_dump() for t in rec.titles], "prefill_prompt": rec.prefill_prompt,
-                    "rationale": rec.rationale}}
+                    "rationale": rec.rationale, "has_data": has_data}}
 
 
 def aggregated_recommendations(session: Session, llm: LLMClient) -> dict:

@@ -30,7 +30,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
 
   return (
     <>
-      <div className="ct-title" style={{ marginBottom: 2 }}>Top performing this week <StatusBadge kind="data" source="meta" /></div>
+      <div className="ct-title" style={{ marginBottom: 2 }}>Top performing this week <StatusBadge kind="data" source="own_posts" /></div>
       <div className="ct-sub" style={{ marginBottom: 14 }}>
         Your highest-engagement posts, ranked{social.data ? ` · ${fmt(social.data.views)} total weekly views` : ""}.
       </div>
@@ -38,7 +38,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
         <div className="cm-card">
           <div className="cm-hdr" style={{ background: "#3E6FB0" }}>
             <span>Facebook</span><small>Top 3</small>
-            <StatusBadge kind="data" source="meta" light />
+            <StatusBadge kind="data" source="own_posts" light />
           </div>
           <div className="cm-body" style={{ maxHeight: "none", overflowY: "visible" }}>
             <AsyncSection q={posts}>{() => <RankRows posts={fb} />}</AsyncSection>
@@ -47,7 +47,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
         <div className="cm-card">
           <div className="cm-hdr" style={{ background: "#C0392B" }}>
             <span>Instagram</span><small>Top 3</small>
-            <StatusBadge kind="data" source="meta" light />
+            <StatusBadge kind="data" source="own_posts" light />
           </div>
           <div className="cm-body" style={{ maxHeight: "none", overflowY: "visible" }}>
             <AsyncSection q={posts}>{() => <RankRows posts={ig} />}</AsyncSection>
@@ -61,7 +61,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
           <div className="cm-hdr" style={{ background: "#3E6FB0" }}>
             <span>Facebook comments</span>
             <small>{posts.data ? fb.reduce((n, p) => n + commentsForPost(p.source_id).length, 0) : "…"}</small>
-            <StatusBadge kind="data" source="meta" light />
+            <StatusBadge kind="data" source="own_posts" light />
           </div>
           <div className="cm-body">
             <AsyncSection q={comments}>
@@ -82,7 +82,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
           <div className="cm-hdr" style={{ background: "#C0392B" }}>
             <span>Instagram commenters</span>
             <small>{posts.data ? ig.reduce((n, p) => n + commentsForPost(p.source_id).length, 0) : "…"}</small>
-            <StatusBadge kind="data" source="meta" light />
+            <StatusBadge kind="data" source="own_posts" light />
           </div>
           <div className="cm-body">
             <AsyncSection q={comments}>
@@ -108,7 +108,7 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
                 <>
                   <div className="cm-hdr" style={{ background: "#2F7A3D" }}>
                     <span>Google</span><small>{avg ? `★${avg} · ${r.items.length}` : `${r.count} reviews`}</small>
-                    <StatusBadge kind="data" source="google_reviews" light />
+                    <StatusBadge kind="data" source="reviews" light />
                   </div>
                   <div className="cm-body">
                     {r.items.length === 0
@@ -130,10 +130,11 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
       <AsyncSection q={social}>
         {(s) => (
           <>
-            <AiCard title="AI Insights & Patterns" sub="Recurring themes in comments and reviews" tag="AI PATTERNS">
+            <AiCard title="AI Insights & Patterns" sub="Recurring themes in comments and reviews" tag="AI PATTERNS"
+              ai={s.has_data !== false}>
               <div className="insight-row" style={{ borderTop: "1px solid #F6E3DD" }}>
                 <div style={{ flex: 1 }}>
-                  <div className="insight-title">Review summary</div>
+                  <div className="insight-title">{s.has_data === false ? "No data yet" : "Review summary"}</div>
                   <ul className="insight-list">
                     {s.insights.review_summary.split(/(?<=[.!?])\s+/).filter(Boolean).map((point, i) => (
                       <li key={i}>{point}</li>

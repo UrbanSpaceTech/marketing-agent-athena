@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { cacheDelete, cacheGet, cacheSet } from "../lib/cache";
+import { ModesSettledContext } from "../providers/ModesProvider";
 
 export interface Query<T> {
   data?: T;
@@ -38,19 +39,25 @@ export function useCachedApi<T>(key: string, fn: () => Promise<T>, deps: unknown
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
+  const settled = useContext(ModesSettledContext);
 
   useEffect(() => {
+    if (!settled) return;
     let alive = true;
     const cached = cacheGet<T>(key);
     if (cached !== undefined) { setState({ data: cached, loading: false }); return; }
     setState({ loading: true });
     fnRef.current().then(
-      (data) => { cacheSet(key, data); if (alive) setState({ data, loading: false }); },
+      (data) => {
+        // "No data yet" costs nothing to ask again, and saving it would hide new data for a day.
+        if ((data as { has_data?: boolean } | null)?.has_data !== false) cacheSet(key, data);
+        if (alive) setState({ data, loading: false });
+      },
       (err: unknown) => { if (alive) setState({ error: err instanceof Error ? err.message : String(err), loading: false }); },
     );
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, key, tick]);
+  }, [...deps, key, tick, settled]);
 
   return { ...state, reload: () => { cacheDelete(key); setTick((t) => t + 1); } };
 }

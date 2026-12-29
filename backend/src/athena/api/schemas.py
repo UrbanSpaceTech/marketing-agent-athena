@@ -100,11 +100,16 @@ class IngestResponse(BaseModel):
     skipped: bool = False
 
 
-class KpiSnapshotOut(BaseModel):
+class KpiTotalsOut(BaseModel):
     posts: int
     views: int
     likes: int
     interactions: int
+
+
+class KpiSnapshotOut(KpiTotalsOut):
+    previous: KpiTotalsOut          # the 7 days before this week
+    view_platforms: list[str]       # platforms whose posts report views this week
 
 
 class TopPostOut(BaseModel):
@@ -126,6 +131,7 @@ class CommentInsightsOut(BaseModel):
 class EngagementSummaryOut(BaseModel):
     top_post: TopPostOut | None
     insights: CommentInsightsOut
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class KeywordOut(BaseModel):
@@ -143,6 +149,7 @@ class TrendsOut(BaseModel):
     keywords: list[KeywordOut]
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class TitleSuggestionOut(BaseModel):
@@ -166,6 +173,7 @@ class CustomerInsightsResponse(BaseModel):
     insights: CustomerInsightsOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class SocialReviewOut(BaseModel):
@@ -178,6 +186,7 @@ class SocialResponse(BaseModel):
     insights: SocialReviewOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class CompetitorRecommendationOut(BaseModel):
@@ -198,6 +207,7 @@ class CompetitorResponse(BaseModel):
     insights: CompetitorOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class GeneratePostIn(BaseModel):
@@ -257,6 +267,7 @@ class RecommendationsOut(BaseModel):
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
     rationale: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class CompetitorIn(BaseModel):
@@ -346,6 +357,7 @@ class SourceModesOut(BaseModel):
     google_ads: str
     zoho: str
     google_places: str
+    zoho_social: str
 
 
 class AiModesOut(BaseModel):
@@ -357,3 +369,4 @@ class AiModesOut(BaseModel):
 class ModesOut(BaseModel):
     sources: SourceModesOut
     ai: AiModesOut
+    social_provider: str

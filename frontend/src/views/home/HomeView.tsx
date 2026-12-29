@@ -12,6 +12,16 @@ import { kpiDeltas, type KpiDeltas } from "../../lib/derive";
 import { fmt } from "../../lib/fmt";
 import type { View } from "../../App";
 
+const PLATFORM_NAMES: Record<string, string> = {
+  facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn",
+};
+
+/** Says so when the views total comes from a single platform (the others report none). */
+function viewsLabel(platforms: string[]) {
+  if (platforms.length !== 1) return "Total Views";
+  return `Total Views (${PLATFORM_NAMES[platforms[0]] ?? platforms[0]} only)`;
+}
+
 /** Splits a caption into body text and the trailing hashtag block, so they
  *  can render on separate lines instead of running together inline. */
 function splitAtFirstHashtag(content: string) {
@@ -32,15 +42,14 @@ function deltaRows(d: KpiDeltas | null) {
       color: (pctVal > 0 ? "green" : "red") as "green" | "red",
       tag: pctVal > 0 ? "WIN" : "ANOMALY",
       title: `${name} ${pctVal > 0 ? "up" : "down"} ${Math.abs(pctVal)}% vs last week`,
-      sub: "Computed from weekly ingestion snapshots.",
+      sub: "Last 7 days compared with the 7 days before.",
     }));
 }
 
 export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
   const kpi = useApi(api.weeklyKpi);
   const engagement = useCachedApi(CACHE_KEYS.weeklyEngagement, api.weeklyEngagement);
-  const ownPosts = useApi(api.ownPosts);
-  const deltas = kpiDeltas(ownPosts.data?.items ?? []);
+  const deltas = kpi.data ? kpiDeltas(kpi.data) : null;
 
   return (
     <div className="pgwrap">
@@ -68,12 +77,12 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
         <div className="card">
           <div className="card-hdr-row">
             <div className="card-ico" style={{ background: "var(--ora-l)", color: "var(--ora)" }}><Ico k="eye" /></div>
-            <div><div className="card-title">KPI <StatusBadge kind="data" source="meta" /></div><div className="card-sub">Performance metrics for this week</div></div>
+            <div><div className="card-title">KPI <StatusBadge kind="data" source="own_posts" /></div><div className="card-sub">Performance metrics for this week</div></div>
           </div>
           <AsyncSection q={kpi}>
             {(k) => (
               <div className="kpi-list">
-                <Ktile fill value={fmt(k.views)} label="Total Views" delta={deltas?.views ?? null} icon="eye" />
+                <Ktile fill value={fmt(k.views)} label={viewsLabel(k.view_platforms)} delta={deltas?.views ?? null} icon="eye" />
                 <Ktile fill={false} value={fmt(k.likes)} label="Likes" delta={deltas?.likes ?? null} icon="heart" />
                 <Ktile fill value={fmt(k.interactions)} label="Interactions" delta={deltas?.interactions ?? null} icon="msg" />
                 <Ktile fill={false} value={String(k.posts)} label="Posts This Week" delta={deltas?.posts ?? null} icon="doc" />
@@ -86,7 +95,9 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
             <div className="ai-card-title-row">
               <div className="ai-star-ico"><Ico k="sparkle" /></div>
               <div>
-                <div className="card-title">AI Weekly Summary <StatusBadge kind="ai" /></div>
+                <div className="card-title">
+                  AI Weekly Summary {engagement.data?.has_data !== false && <StatusBadge kind="ai" />}
+                </div>
                 <div className="card-sub">Auto-generated from this week's performance data</div>
               </div>
             </div>
@@ -102,12 +113,17 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
                   const { body, tags } = splitAtFirstHashtag(e.top_post.content);
                   return (
                     <NotifRow color="green" tag="WIN"
-                      title={`Top post this week — ${fmt(e.top_post.views)} views on ${e.top_post.platform}`}
+                      title={e.top_post.views > 0
+                        ? `Top post this week — ${fmt(e.top_post.views)} views on ${e.top_post.platform}`
+                        : `Top post this week — on ${e.top_post.platform}`}
                       sub={<>{body}{tags && <><br /><br />{tags}</>}</>} />
                   );
                 })()}
-                <NotifRow color="ora" tag="AI SUMMARY" title={e.insights.summary}
-                  sub={`Sentiment: ${e.insights.sentiment}`} />
+                {e.has_data === false
+                  ? <NotifRow color="ora" tag="NO DATA" title={e.insights.summary}
+                      sub="The AI summary appears once posts get comments." />
+                  : <NotifRow color="ora" tag="AI SUMMARY" title={e.insights.summary}
+                      sub={`Sentiment: ${e.insights.sentiment}`} />}
                 {e.insights.recurring_feedback.map((f, i) => (
                   <NotifRow key={i} color="ora" tag="RECURRING FEEDBACK" title={f}
                     sub="Mentioned repeatedly in this week's comments." />

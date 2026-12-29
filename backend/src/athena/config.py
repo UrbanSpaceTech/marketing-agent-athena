@@ -1,6 +1,10 @@
+from typing import Literal
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-KNOWN_SOURCES = ("meta", "google_reviews", "google_ads", "zoho", "google_places")
+KNOWN_SOURCES = ("meta", "google_reviews", "google_ads", "zoho", "google_places",
+                 "zoho_social")
 _KNOWN_SOURCES = set(KNOWN_SOURCES)
 
 # Sources authenticating with a Google OAuth refresh token, each resolved separately by
@@ -41,6 +45,11 @@ class Settings(BaseSettings):
     google_ads_source_mode: str = ""
     zoho_source_mode: str = ""
     google_places_source_mode: str = ""
+    zoho_social_source_mode: str = ""
+
+    # Who supplies UrbanSpace's own posts, comments and Google reviews: Meta and Google
+    # Business Profile ("meta"), or Zoho Social. Competitor data always comes from Meta/Places.
+    social_provider: Literal["meta", "zoho_social"] = "meta"
 
     # feature flags
     competitor_live_access_enabled: bool = False
@@ -73,6 +82,8 @@ class Settings(BaseSettings):
     zoho_dc: str = "com"
     zoho_module: str = "Call_Logs"                 # confirmed live 2026-07-10 (custom module)
     zoho_transcript_field: str = "Transcript_Text"  # confirmed live; `Transcript` field is empty
+    # Zoho Social MCP server URL from mcp.zoho.com. Embeds a secret key: never log it.
+    zoho_mcp_url: str = ""
 
     # Google Places API (New) — competitor reviews; API-key auth (not OAuth)
     google_places_api_key: str = ""
@@ -81,6 +92,20 @@ class Settings(BaseSettings):
     claude_api_key: str = ""
     claude_model: str = "claude-sonnet-5"          # latest Sonnet
     llm_mode: str = "fake"                          # fake|live
+    # Which route serves the Claude calls. OpenRouter only changes who is billed and relays the
+    # request: the model is still claude_model, served by Anthropic.
+    llm_provider: Literal["anthropic", "openrouter"] = "anthropic"
+    openrouter_api_key: str = ""
+    openrouter_provider_order: str = "anthropic"
+    openrouter_allow_fallbacks: bool = False
+    openrouter_data_collection: Literal["", "allow", "deny"] = ""
+    # Shared by every AI feature; resets at midnight Singapore time (athena.ai.limits).
+    daily_token_limit: int = 1_000_000
+
+    @field_validator("llm_provider", "openrouter_data_collection", mode="before")
+    @classmethod
+    def _lowercase(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
 
     # AI: images (Google Gemini)
     gemini_api_key: str = ""

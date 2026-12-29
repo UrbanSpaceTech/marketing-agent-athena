@@ -91,7 +91,8 @@ def ensure_schema(settings: Settings) -> None:
 
     cfg = Config()
     cfg.set_main_option("script_location", str(_MIGRATIONS))
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
+    # Alembic's config reads "%" as interpolation, and URL-encoded passwords contain it.
+    cfg.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
     command.upgrade(cfg, "head")
     log.info("schema migrated to head")
 

@@ -100,12 +100,12 @@ export function CompetitorTab({ onGenerate }: { onGenerate: (title: string, cont
       <AsyncSection q={analysis}>
         {(a) => (
           <>
-            <AiCard title="AI Strategic Recommendations" tag="AI RECOMMENDATIONS"
+            <AiCard title="AI Strategic Recommendations" tag="AI RECOMMENDATIONS" ai={a.has_data !== false}
               sub={`How to beat ${current ?? "your competitors"}, based on their reviews and public activity`}
               style={{ marginBottom: 16 }}>
               <div className="insight-row" style={{ borderTop: "1px solid #F6E3DD" }}>
                 <div style={{ flex: 1 }}>
-                  <div className="insight-title">Activity summary</div>
+                  <div className="insight-title">{a.has_data === false ? "No data yet" : "Activity summary"}</div>
                   <div className="insight-body">{a.insights.activity_summary}</div>
                 </div>
               </div>

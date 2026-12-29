@@ -35,11 +35,21 @@ def _hermetic_modes(monkeypatch):
     # per-source override to a non-empty "fixture" instead.
     for k in ("META_SOURCE_MODE", "GOOGLE_REVIEWS_SOURCE_MODE",
               "GOOGLE_ADS_SOURCE_MODE", "ZOHO_SOURCE_MODE",
-              "GOOGLE_PLACES_SOURCE_MODE"):
+              "GOOGLE_PLACES_SOURCE_MODE", "ZOHO_SOCIAL_SOURCE_MODE"):
         monkeypatch.setenv(k, "fixture")
+    monkeypatch.setenv("SOCIAL_PROVIDER", "meta")
     monkeypatch.setenv("LLM_MODE", "fake")
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("DAILY_TOKEN_LIMIT", "1000000")
     monkeypatch.setenv("IMAGE_MODE", "fake")
     monkeypatch.setenv("CANVA_MODE", "fake")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_ai_limits():
+    """The AI limits count in memory, so one test's requests must not use up another's."""
+    from athena.ai import limits
+    limits.reset()
 
 
 @pytest.fixture

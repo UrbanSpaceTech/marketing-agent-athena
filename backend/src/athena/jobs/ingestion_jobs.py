@@ -7,17 +7,48 @@ from athena.logging_setup import get_logger
 log = get_logger("athena.jobs.ingestion")
 
 
-def _skipped(source: str) -> dict:
+def _skipped(source: str, reason: str = "fixture-pinned in single-DB live mode") -> dict:
     """Skip marker for a fixture-pinned source in the degenerate single-DB live config
     (no FIXTURE_DATABASE_URL): ingesting would write fixture rows into the LIVE
     database. With a fixture DB configured the source is never skipped — the routed
     session lands its rows there instead (see Settings.ingestion_skipped_for)."""
     log.info("ingestion skipped",
-             extra={"source": source, "reason": "fixture-pinned in single-DB live mode"})
+             extra={"source": source, "reason": reason})
     return {"source": source, "skipped": True}
 
 
+def _attach_top_images(session, rows: list[dict], mode: str) -> set[str]:
+    """Give each platform's top 3 posts an image, downloading it only once. Sets
+    `image_b64` on every row and returns the top posts' source ids."""
+    by_platform: dict[str, list[dict]] = {}
+    for r in rows:
+        by_platform.setdefault(r["platform"], []).append(r)
+    keep_ids: set[str] = set()
+    for plat_rows in by_platform.values():
+        by_interactions = sorted(plat_rows, key=lambda r: (r["interactions"], r["likes"]),
+                                 reverse=True)
+        keep_ids.update(r["source_id"] for r in by_interactions[:3])
+
+    existing_images = dict(session.query(OwnPost.source_id, OwnPost.image_b64)
+                           .filter(OwnPost.source_id.in_(keep_ids)).all())
+    for r in rows:
+        image_src = r.pop("_image_src", "")
+        if r["source_id"] not in keep_ids:
+            r["image_b64"] = ""  # not top-3 this run -- keep the post, skip its image
+            continue
+        if existing_images.get(r["source_id"]):
+            r["image_b64"] = existing_images[r["source_id"]]
+        elif mode == "live":
+            r["image_b64"] = MetaOwnPostsAdapter._download_image_b64(image_src)
+        else:
+            from athena.ai.images import PLACEHOLDER_PNG_B64
+            r["image_b64"] = PLACEHOLDER_PNG_B64
+    return keep_ids
+
+
 def ingest_meta_posts(session_factory, settings: Settings) -> dict:
+    if settings.social_provider == "zoho_social":
+        return _skipped("meta", "own posts come from Zoho Social")
     if settings.ingestion_skipped_for("meta"):
         return _skipped("meta")
     mode = settings.source_mode_for("meta")
@@ -25,28 +56,7 @@ def ingest_meta_posts(session_factory, settings: Settings) -> dict:
     session = session_factory()
     try:
         rows = adapter.fetch_normalized()
-        by_platform: dict[str, list[dict]] = {}
-        for r in rows:
-            by_platform.setdefault(r["platform"], []).append(r)
-        keep_ids: set[str] = set()
-        for plat_rows in by_platform.values():
-            by_interactions = sorted(plat_rows, key=lambda r: (r["interactions"], r["likes"]), reverse=True)
-            keep_ids.update(r["source_id"] for r in by_interactions[:3])
-
-        existing_images = dict(session.query(OwnPost.source_id, OwnPost.image_b64)
-                               .filter(OwnPost.source_id.in_(keep_ids)).all())
-        for r in rows:
-            image_src = r.pop("_image_src", "")
-            if r["source_id"] not in keep_ids:
-                r["image_b64"] = ""  # not top-3 this run -- keep the post, drop/skip its image
-                continue
-            if existing_images.get(r["source_id"]):
-                r["image_b64"] = existing_images[r["source_id"]]
-            elif mode == "live":
-                r["image_b64"] = adapter._download_image_b64(image_src)
-            else:
-                from athena.ai.images import PLACEHOLDER_PNG_B64
-                r["image_b64"] = PLACEHOLDER_PNG_B64
+        keep_ids = _attach_top_images(session, rows, mode)
 
         p_ins, p_upd = upsert_rows(session, OwnPost, rows, ("source_id", "window_date"))
         if mode == "fixture":
@@ -63,10 +73,45 @@ def ingest_meta_posts(session_factory, settings: Settings) -> dict:
         session.close()
 
 
+def ingest_zoho_social(session_factory, settings: Settings) -> dict:
+    """Own posts, comments and Google reviews from Zoho Social, in place of Meta and
+    Google Business Profile."""
+    from athena.adapters.zoho_social import ZohoSocialAdapter
+    from athena.db.models import GoogleReview
+
+    if settings.social_provider != "zoho_social":
+        return _skipped("zoho_social", "SOCIAL_PROVIDER is not zoho_social")
+    if settings.ingestion_skipped_for("zoho_social"):
+        return _skipped("zoho_social")
+    mode = settings.source_mode_for("zoho_social")
+    adapter = ZohoSocialAdapter(mode=mode, settings=settings)
+    session = session_factory()
+    try:
+        raw = adapter.fetch()
+        rows = adapter.normalize(raw)
+        _attach_top_images(session, rows, mode)
+        posts = upsert_rows(session, OwnPost, rows, ("source_id", "window_date"))
+        comments = upsert_rows(session, PostComment, adapter.normalize_comments(raw),
+                               ("source_id",))
+        reviews = upsert_rows(session, GoogleReview, adapter.normalize_reviews(raw),
+                              ("source_id",))
+        session.commit()
+        if adapter.failed:
+            log.warning("zoho social ingest incomplete", extra={"missing": adapter.failed})
+        return {"posts": IngestResult("zoho_social", *posts),
+                "comments": IngestResult("zoho_social", *comments),
+                "reviews": IngestResult("zoho_social", *reviews),
+                "failed": adapter.failed}
+    finally:
+        session.close()
+
+
 def ingest_google_reviews(session_factory, settings: Settings):
     from athena.adapters.google_reviews import GoogleReviewsAdapter
     from athena.db.models import GoogleReview
 
+    if settings.social_provider == "zoho_social":
+        return _skipped("google_reviews", "Google reviews come from Zoho Social")
     if settings.ingestion_skipped_for("google_reviews"):
         return _skipped("google_reviews")
     adapter = GoogleReviewsAdapter(mode=settings.source_mode_for("google_reviews"), settings=settings)
@@ -255,6 +300,7 @@ def register_all(registry, session_factory, settings) -> None:
         "ingest_competitor_reviews": (ingest_competitor_reviews, "0 3 * * *"),
         "ingest_keyword_volumes": (ingest_keyword_volumes, "0 4 * * 1"),
         "ingest_zoho_chats": (ingest_zoho_chats, "0 3 * * *"),
+        "ingest_zoho_social": (ingest_zoho_social, "0 3 * * *"),
     }
     for name, (fn, cron) in jobs.items():
         registry.job(name, cron=cron)(lambda fn=fn: fn(session_factory, settings))

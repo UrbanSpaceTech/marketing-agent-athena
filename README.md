@@ -77,7 +77,11 @@ Everything is env-driven via `backend/.env` — see `backend/.env.example` (grou
 | `DATABASE_URL` | Postgres URL for LIVE data; `DB_AUTO_CREATE=true` (default) creates the DB if missing and migrates to head on startup |
 | `FIXTURE_DATABASE_URL` | Separate Postgres URL holding all fixture rows. Served for every source in `SOURCE_MODE=fixture`, and for fixture-pinned sources in live mode (per-source routing), so fixture rows never share tables with live data (empty → single-DB fallback into `DATABASE_URL`) |
 | `SOURCE_MODE` + `META_`/`GOOGLE_REVIEWS_`/`GOOGLE_ADS_`/`ZOHO_SOURCE_MODE` | `fixture` \| `live` per data source (per-source overrides win in live mode; fixture mode forces every source to fixture) |
+| `SOCIAL_PROVIDER` + `ZOHO_SOCIAL_SOURCE_MODE` | `meta` (default) \| `zoho_social`: who supplies own posts, comments and Google reviews |
+| `ZOHO_MCP_URL` | Zoho Social live only: the MCP server URL from mcp.zoho.com (it holds a secret key). Sign in once with `uv run python scripts/zoho_mcp_probe.py`. Returns the 20 most recently updated Google reviews per fetch; LinkedIn has no views or comment text |
 | `LLM_MODE` + `CLAUDE_API_KEY` | `fake` \| `live` text AI (Claude, default model `claude-sonnet-5`) |
+| `LLM_PROVIDER` + `OPENROUTER_API_KEY` | `anthropic` (default) \| `openrouter`: which route serves the live Claude calls |
+| `DAILY_TOKEN_LIMIT` | Daily token budget for all AI features (default 1,000,000) |
 | `IMAGE_MODE` + `GEMINI_API_KEY` | `fake` \| `live` image AI (Gemini) |
 | `CANVA_MODE` + Canva tokens | `fake` \| `live` Canva Connect handoff |
 | `FRONTEND_DIST`, `SERVE_FRONTEND` | Where the built dashboard lives; whether to serve it at `/` |
@@ -108,7 +112,7 @@ All read endpoints accept `?limit=` and `?offset=` and return `{ "items": [...],
 ### Ingestion trigger (tag: ingestion)
 | Method | Path | Description |
 |---|---|---|
-| POST | /ingest/{source} | Run a source's ingestion in its configured mode; rows land in the DB that mode selects. `source` ∈ {meta, competitor, google_reviews, google_ads, zoho, competitor_reviews}. Returns `{source, inserted, updated, total, skipped}` (total == inserted + updated; `skipped: true` with zero counts only in the degenerate single-DB live config — fixture-pinned source with no `FIXTURE_DATABASE_URL`). |
+| POST | /ingest/{source} | Run a source's ingestion in its configured mode; rows land in the DB that mode selects. `source` ∈ {meta, competitor, google_reviews, google_ads, zoho, competitor_reviews, zoho_social}. Returns `{source, inserted, updated, total, skipped}` (total == inserted + updated; `skipped: true` with zero counts only in the degenerate single-DB live config — fixture-pinned source with no `FIXTURE_DATABASE_URL`). |
 
 ### Data sources & modes
 Each source has a `live | fixture` adapter selected by env. Default is `fixture` (SOURCE_MODE=fixture); override per source:
@@ -137,6 +141,30 @@ Scheduled ingestion runs in the worker (APScheduler): daily for meta/competitor/
 |---|---|
 | `fake` (default) | Deterministic placeholder insights; no API key required |
 | `live` | Calls Claude Sonnet (Anthropic) — requires `CLAUDE_API_KEY` (model via `CLAUDE_MODEL`, default `claude-sonnet-5`) |
+
+### OpenRouter and AI limits
+
+With `LLM_MODE=live`, `LLM_PROVIDER=openrouter` sends the same Claude model through OpenRouter
+(set `OPENROUTER_API_KEY`). Requests go to Anthropic only, with no fallback to other hosts, and
+thinking stays off. Logs record the feature, model, tokens and time, never prompts or replies.
+
+Both routes use the Sales agent's limits:
+
+- `DAILY_TOKEN_LIMIT` tokens a day across all AI features (default 1,000,000), reset at midnight
+  Singapore time.
+- 20 requests a minute per AI feature.
+- 30 seconds per attempt, with up to 3 retries.
+
+A request over a limit gets HTTP 429 with the reason. The counts are held in memory, so they start
+again when the backend restarts.
+
+Check the routes with made-up text (a fraction of a cent), from `backend/`:
+
+```
+uv run python -m athena.ai.smoke_test
+```
+
+To switch back, set `LLM_PROVIDER=anthropic` (with `CLAUDE_API_KEY`).
 
 ## Research API (tag: research)
 | Method | Path | Description |
