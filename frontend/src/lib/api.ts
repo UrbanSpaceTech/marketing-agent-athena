@@ -1,13 +1,13 @@
 import type {
   AgentDef, CompetitorPostRow, CompetitorResponse, CompetitorReviewRow, CompetitorRow,
   CustomerInsightsResponse, Draft, EffectivePrompt, EngagementSummary, GeneratePostIn,
-  GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, KpiSnapshot, KeywordVolumeRow,
+  GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, ChannelStatRow, DailyReachRow, KeywordVolumeRow,
   ListResponse, Modes, OwnPostRow, PostCommentRow, Questions, Recommendations, SkillDef,
   SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow,
 } from "../types";
 import { streamNdjson } from "./stream";
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
 /** /data lists are ordered by id ascending server-side; fetch a wide window and
     sort client-side (see lib/derive.ts) so "recent" views and week-over-week
@@ -35,14 +35,15 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
 
 /** /data lists are ordered by id ascending with no "latest" param, so grab the
     tail: read the total count cheaply, then fetch the last DATA_LIMIT rows. */
-async function listTail<T>(resource: string): Promise<ListResponse<T>> {
+async function listTail<T>(resource: string, extra = ""): Promise<ListResponse<T>> {
   const head = await request<ListResponse<T>>(`/data/${resource}?limit=1&offset=0`);
   const offset = Math.max(0, head.count - DATA_LIMIT);
-  return request<ListResponse<T>>(`/data/${resource}?limit=${DATA_LIMIT}&offset=${offset}`);
+  return request<ListResponse<T>>(`/data/${resource}?limit=${DATA_LIMIT}&offset=${offset}${extra}`);
 }
 
 export const api = {
-  weeklyKpi: () => request<KpiSnapshot>("/home/weekly-kpi"),
+  dailyReach: () => request<{ items: DailyReachRow[]; count: number }>("/data/daily-reach"),
+  channelStats: () => request<{ items: ChannelStatRow[]; count: number }>("/data/channel-stats"),
   weeklyEngagement: () => request<EngagementSummary>("/home/weekly-engagement"),
 
   internetTrends: () => request<Trends>("/research/internet-trends"),
@@ -54,7 +55,9 @@ export const api = {
       ? `/research/competitor?competitor=${encodeURIComponent(name)}`
       : "/research/competitor"),
 
-  ownPosts: () => listTail<OwnPostRow>("own-posts"),
+  // Pictures are left out of the list and loaded one by one, so the page stays light.
+  ownPosts: () => listTail<OwnPostRow>("own-posts", "&images=false"),
+  lastUpdated: () => request<{ updated_at: string | null }>("/data/last-updated"),
   postComments: () => listTail<PostCommentRow>("post-comments"),
   competitorPosts: () => listTail<CompetitorPostRow>("competitor-posts"),
   competitorReviews: () => listTail<CompetitorReviewRow>("competitor-reviews"),

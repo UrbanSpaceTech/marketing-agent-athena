@@ -1,9 +1,14 @@
-from fastapi import APIRouter, Depends
+from datetime import timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
+from athena.ai.images import PLACEHOLDER_PNG_B64
 from athena.api import schemas
-from athena.api.deps import get_session
+from athena.api.deps import get_session, get_settings
+from athena.config import Settings
 from athena.db import models
+from athena.images_util import decode_image
 
 router = APIRouter(prefix="/data", tags=["data"])
 
@@ -16,9 +21,57 @@ def _list(session, model, out_cls, limit, offset):
 
 @router.get("/own-posts", response_model=schemas.ListResponse[schemas.OwnPostOut],
             summary="List the team's own FB/IG posts with engagement metrics")
-def own_posts(limit: int = 50, offset: int = 0, session: Session = Depends(get_session)):
-    """Own published posts (Facebook + Instagram) with views, likes, and interactions."""
-    return _list(session, models.OwnPost, schemas.OwnPostOut, limit, offset)
+def own_posts(limit: int = 50, offset: int = 0, images: bool = True,
+              session: Session = Depends(get_session)):
+    """Own published posts (Facebook + Instagram) with views, likes, and interactions.
+    With images=false the pictures are left out; fetch each from /own-posts/{id}/image."""
+    res = _list(session, models.OwnPost, schemas.OwnPostOut, limit, offset)
+    for item in res.items:
+        item.has_image = item.image_b64 not in ("", PLACEHOLDER_PNG_B64)
+        if not images:
+            item.image_b64 = ""
+    return res
+
+
+@router.get("/own-posts/{post_id}/image", summary="The picture of one own post")
+def own_post_image(post_id: int, session: Session = Depends(get_session)):
+    post = session.get(models.OwnPost, post_id)
+    image = decode_image(post.image_b64) if post and post.image_b64 else None
+    if image is None:
+        raise HTTPException(status_code=404, detail="no picture for this post")
+    return Response(content=image[0], media_type=image[1],
+                    headers={"Cache-Control": "private, max-age=86400",
+                             "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/last-updated", response_model=schemas.LastUpdatedOut,
+            summary="When own posts and reviews were last pulled")
+def last_updated(session: Session = Depends(get_session),
+                 settings: Settings = Depends(get_settings)):
+    source = "zoho_social" if settings.social_provider == "zoho_social" else "meta"
+    run = session.get(models.IngestRun, source)
+    if run is None:
+        return {"updated_at": None}
+    at = run.finished_at
+    return {"updated_at": at if at.tzinfo else at.replace(tzinfo=timezone.utc)}
+
+
+@router.get("/channel-stats", response_model=schemas.ListResponse[schemas.ChannelStatOut],
+            summary="Followers, reach and engagements of each social account")
+def channel_stats(session: Session = Depends(get_session)):
+    """Empty until Zoho Social has been pulled. See ChannelStat for `days` and `ago`."""
+    rows = session.query(models.ChannelStat).all()
+    return schemas.ListResponse(items=[schemas.ChannelStatOut.model_validate(r) for r in rows],
+                                count=len(rows))
+
+
+@router.get("/daily-reach", response_model=schemas.ListResponse[schemas.DailyReachOut],
+            summary="People reached by each social account, day by day")
+def daily_reach(session: Session = Depends(get_session)):
+    """The last 90 days. Empty until Zoho Social has been pulled."""
+    rows = session.query(models.ChannelReach).order_by(models.ChannelReach.day).all()
+    return schemas.ListResponse(items=[schemas.DailyReachOut.model_validate(r) for r in rows],
+                                count=len(rows))
 
 
 @router.get("/post-comments", response_model=schemas.ListResponse[schemas.PostCommentOut],

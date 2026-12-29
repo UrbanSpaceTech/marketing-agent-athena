@@ -1,6 +1,8 @@
+from datetime import datetime, timezone
+
 from athena.adapters.meta import MetaOwnPostsAdapter
 from athena.config import Settings
-from athena.db.models import Competitor, OwnPost, PostComment, TrackedKeyword
+from athena.db.models import ChannelReach, ChannelStat, Competitor, IngestRun, OwnPost, PostComment, TrackedKeyword
 from athena.ingestion.runner import IngestResult, run_ingestion, upsert_rows
 from athena.logging_setup import get_logger
 
@@ -17,9 +19,15 @@ def _skipped(source: str, reason: str = "fixture-pinned in single-DB live mode")
     return {"source": source, "skipped": True}
 
 
-def _attach_top_images(session, rows: list[dict], mode: str) -> set[str]:
-    """Give each platform's top 3 posts an image, downloading it only once. Sets
-    `image_b64` on every row and returns the top posts' source ids."""
+def _record_run(session, source: str) -> None:
+    """Note when `source` last finished pulling. Caller commits."""
+    session.merge(IngestRun(source=source, finished_at=datetime.now(timezone.utc)))
+
+
+def _attach_images(session, rows: list[dict], mode: str, per_platform: int | None = 3) -> set[str]:
+    """Give each platform's top `per_platform` posts an image (every post when None),
+    downloading it only once. Sets `image_b64` on every row and returns those posts'
+    source ids."""
     by_platform: dict[str, list[dict]] = {}
     for r in rows:
         by_platform.setdefault(r["platform"], []).append(r)
@@ -27,14 +35,14 @@ def _attach_top_images(session, rows: list[dict], mode: str) -> set[str]:
     for plat_rows in by_platform.values():
         by_interactions = sorted(plat_rows, key=lambda r: (r["interactions"], r["likes"]),
                                  reverse=True)
-        keep_ids.update(r["source_id"] for r in by_interactions[:3])
+        keep_ids.update(r["source_id"] for r in by_interactions[:per_platform])
 
     existing_images = dict(session.query(OwnPost.source_id, OwnPost.image_b64)
                            .filter(OwnPost.source_id.in_(keep_ids)).all())
     for r in rows:
         image_src = r.pop("_image_src", "")
         if r["source_id"] not in keep_ids:
-            r["image_b64"] = ""  # not top-3 this run -- keep the post, skip its image
+            r["image_b64"] = ""  # not a top post this run -- keep the post, skip its image
             continue
         if existing_images.get(r["source_id"]):
             r["image_b64"] = existing_images[r["source_id"]]
@@ -56,7 +64,7 @@ def ingest_meta_posts(session_factory, settings: Settings) -> dict:
     session = session_factory()
     try:
         rows = adapter.fetch_normalized()
-        keep_ids = _attach_top_images(session, rows, mode)
+        keep_ids = _attach_images(session, rows, mode)
 
         p_ins, p_upd = upsert_rows(session, OwnPost, rows, ("source_id", "window_date"))
         if mode == "fixture":
@@ -66,6 +74,7 @@ def ingest_meta_posts(session_factory, settings: Settings) -> dict:
             for source_id in keep_ids:
                 comment_rows.extend(adapter.normalize_comments(adapter.fetch_comments_live(source_id), source_id))
         c_ins, c_upd = upsert_rows(session, PostComment, comment_rows, ("source_id",))
+        _record_run(session, "meta")
         session.commit()
         return {"posts": IngestResult("meta", p_ins, p_upd),
                 "comments": IngestResult("meta", c_ins, c_upd)}
@@ -89,12 +98,23 @@ def ingest_zoho_social(session_factory, settings: Settings) -> dict:
     try:
         raw = adapter.fetch()
         rows = adapter.normalize(raw)
-        _attach_top_images(session, rows, mode)
+        # The dashboard shows a picture beside every post, not just the top ones.
+        _attach_images(session, rows, mode, per_platform=None)
         posts = upsert_rows(session, OwnPost, rows, ("source_id", "window_date"))
         comments = upsert_rows(session, PostComment, adapter.normalize_comments(raw),
                                ("source_id",))
         reviews = upsert_rows(session, GoogleReview, adapter.normalize_reviews(raw),
                               ("source_id",))
+        # Replaced as a whole; if Zoho gave none this time, the last figures stay.
+        stats = adapter.normalize_channel_stats(raw)
+        if stats:
+            session.query(ChannelStat).delete()
+            session.add_all(ChannelStat(**row) for row in stats)
+        daily = adapter.normalize_daily_reach(raw)
+        if daily:
+            session.query(ChannelReach).delete()
+            session.add_all(ChannelReach(**row) for row in daily)
+        _record_run(session, "zoho_social")
         session.commit()
         if adapter.failed:
             log.warning("zoho social ingest incomplete", extra={"missing": adapter.failed})

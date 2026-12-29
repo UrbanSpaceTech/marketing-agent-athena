@@ -3,61 +3,40 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { cacheGet, cacheSet } from "../../lib/cache";
 import { CACHE_KEYS } from "../../lib/cacheKeys";
-import { ToastProvider } from "../../providers/ToastProvider";
 import { ResearchView } from "./ResearchView";
 
 // setupTests.ts already clears localStorage after each test.
 afterEach(() => vi.restoreAllMocks());
 
-/** Every tab card's accessible name is its title AND its description, so match on a prefix. */
-const tab = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) });
-
+const tab = (name: string) => screen.getByRole("button", { name });
 const renderView = () => {
-  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // tabs stay loading — fine
-  render(<ToastProvider><ResearchView onGenerate={() => {}} /></ToastProvider>);
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // competitor tab stays loading
+  render(<ResearchView />);
 };
 
-test("shows all four topics with Internet Trends active by default", () => {
+test("has the three research topics and opens on competitors", () => {
   renderView();
-  for (const label of ["Internet Trends", "Customer Chats", "Social Media", "Competitor Analysis"])
-    expect(tab(label)).toBeInTheDocument();
-  expect(tab("Internet Trends").className).toContain("on");
-  for (const label of ["Customer Chats", "Social Media", "Competitor Analysis"])
-    expect(tab(label).className).not.toContain("on");
+  for (const name of ["Internet Trends", "Customer Chats", "Competitor Analysis"])
+    expect(tab(name)).toBeInTheDocument();
+  expect(tab("Competitor Analysis")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("picking a topic mounts that tab and unmounts the previous one", async () => {
+test("trends and chats are empty placeholders that fetch nothing", async () => {
   renderView();
-
-  await userEvent.click(tab("Social Media"));
-  expect(tab("Social Media").className).toContain("on");
-  expect(tab("Internet Trends").className).not.toContain("on");
-  expect(screen.getByText("Engagement")).toBeInTheDocument();       // SocialTab's own heading
-
+  await userEvent.click(tab("Internet Trends"));
+  expect(screen.getByText(/Nazrin's work is connected/)).toBeInTheDocument();
+  const calls = vi.mocked(fetch).mock.calls.length;
   await userEvent.click(tab("Customer Chats"));
-  expect(screen.getByText("About this data")).toBeInTheDocument();  // CustomerTab's banner
-  expect(screen.queryByText("Engagement")).toBeNull();              // SocialTab is gone, not hidden
+  expect(screen.getByText("Customer chats are under review")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
+  expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
 });
 
-test("Refresh clears only the active topic's cached AI response", async () => {
+test("Refresh clears the cached competitor analysis only", async () => {
   renderView();
-  // Real response shapes: a cache hit is fed straight to the tab, which renders it.
-  const trends = { keywords: [], titles: [], prefill_prompt: "" };
-  const social = { views: 0, insights: { comment_topics: [], review_summary: "" }, titles: [], prefill_prompt: "" };
-  const customer = { insights: { top_services: [], top_features: [], top_promotions: [], summary: "" }, titles: [], prefill_prompt: "" };
-  cacheSet(CACHE_KEYS.internetTrends, trends);
-  cacheSet(CACHE_KEYS.socialReviews, social);
-  cacheSet(CACHE_KEYS.customerInsights, customer);
-
-  // Internet Trends is active on mount, so only its key is busted.
+  cacheSet(`${CACHE_KEYS.competitor}:BigBox`, { a: 1 });
+  cacheSet(CACHE_KEYS.socialReviews, { b: 2 });
   await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
-  expect(cacheGet(CACHE_KEYS.internetTrends)).toBeUndefined();
-  expect(cacheGet(CACHE_KEYS.socialReviews)).toEqual(social);
-  expect(cacheGet(CACHE_KEYS.customerInsights)).toEqual(customer);
-
-  // Refresh follows the active tab rather than clearing everything.
-  await userEvent.click(tab("Social Media"));
-  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
-  expect(cacheGet(CACHE_KEYS.socialReviews)).toBeUndefined();
-  expect(cacheGet(CACHE_KEYS.customerInsights)).toEqual(customer);
+  expect(cacheGet(`${CACHE_KEYS.competitor}:BigBox`)).toBeUndefined();
+  expect(cacheGet(CACHE_KEYS.socialReviews)).toEqual({ b: 2 });
 });

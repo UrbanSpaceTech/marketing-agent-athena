@@ -12,6 +12,13 @@ from athena.ai.schemas import CommentInsights
 from athena.db.models import OwnPost, PostComment
 
 
+SUMMARY_DAYS = 30   # the summary covers what the Home page shows
+
+
+def _summary_start(reference: datetime) -> datetime:
+    return reference - timedelta(days=SUMMARY_DAYS)
+
+
 def _week_start(reference: datetime | None) -> datetime:
     ref = reference or datetime.now(timezone.utc)
     return ref - timedelta(days=7)
@@ -49,7 +56,7 @@ class EngagementState(TypedDict):
 
 
 def _top_post(session: Session, reference: datetime) -> dict | None:
-    since = _week_start(reference)
+    since = _summary_start(reference)
     # Most interactions; a tie (common in a quiet week) goes to views, then likes.
     post = (session.query(OwnPost).filter(OwnPost.window_date >= since)
             .order_by(OwnPost.interactions.desc(), OwnPost.views.desc(), OwnPost.likes.desc(),
@@ -61,7 +68,7 @@ def _top_post(session: Session, reference: datetime) -> dict | None:
 
 
 def _window_comments(session: Session, reference: datetime) -> list[str]:
-    since = _week_start(reference)
+    since = _summary_start(reference)
     own_ids = [r[0] for r in session.query(OwnPost.source_id).filter(OwnPost.window_date >= since).all()]
     if not own_ids:
         return []
@@ -76,7 +83,7 @@ def build_engagement_graph(session: Session, llm: LLMClient):
     def comment_insights_node(state: EngagementState) -> dict:
         comments = _window_comments(session, state["reference"])
         if not comments:
-            return {"insights": CommentInsights(summary="No comments this week."),
+            return {"insights": CommentInsights(summary="No comments in the last 30 days."),
                     "has_comments": False}
         user = "Comments:\n" + "\n".join(f"- {c}" for c in comments)
         insights = llm.structured(

@@ -47,7 +47,7 @@ export function CompetitorsSection() {
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
               <input className="gprompt" style={{ flex: 2, minHeight: 0, height: 34 }} placeholder="Name"
                 aria-label="Competitor name" value={name} onChange={(e) => setName(e.target.value)} />
-              <select className="gchip" aria-label="Competitor platform" value={platform}
+              <select className="select" aria-label="Competitor platform" value={platform}
                 onChange={(e) => setPlatform(e.target.value as "facebook" | "instagram")}>
                 <option value="facebook">facebook</option>
                 <option value="instagram">instagram</option>

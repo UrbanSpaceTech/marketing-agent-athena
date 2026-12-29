@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from athena.db.models import OwnPost, PostComment
 from athena.ai.schemas import CommentInsights
 from athena.ai.llm import FakeLLM
-from athena.features.home import build_engagement_graph
+from athena.features.home import _window_comments, build_engagement_graph
 
 
 def test_engagement_graph_top_post_and_insights(session):
@@ -33,3 +33,14 @@ def test_engagement_no_comments_returns_placeholder(session):
     out = graph.invoke({"reference": ref, "top_post": None, "insights": None})
     assert out["insights"].summary  # some placeholder text
     assert out["top_post"]["source_id"] == "p9"
+
+
+def test_engagement_reads_comments_on_the_last_30_days_of_posts(session):
+    ref = datetime(2026, 7, 8, tzinfo=timezone.utc)
+    for name, age in (("recent", 20), ("old", 40)):
+        session.add(OwnPost(source_id=name, platform="facebook", content=name, views=1, likes=1,
+                            interactions=1, window_date=ref - timedelta(days=age)))
+        session.add(PostComment(source_id=f"{name}_c", post_source_id=name, text=f"{name} comment",
+                                window_date=ref - timedelta(days=age)))
+    session.commit()
+    assert _window_comments(session, ref) == ["recent comment"]

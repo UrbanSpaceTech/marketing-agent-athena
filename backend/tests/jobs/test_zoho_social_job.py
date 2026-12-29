@@ -1,6 +1,6 @@
 from athena.config import Settings
 from athena.db.base import table_sources
-from athena.db.models import GoogleReview, OwnPost, PostComment
+from athena.db.models import ChannelReach, ChannelStat, GoogleReview, OwnPost, PostComment
 from athena.jobs.ingestion_jobs import (ingest_google_reviews, ingest_meta_posts,
                                         ingest_zoho_social)
 
@@ -33,3 +33,11 @@ def test_social_tables_follow_the_provider_but_competitors_do_not():
     assert by_table["own_posts"] == by_table["google_reviews"] == "zoho_social"
     assert by_table["competitor_posts"] == "meta"
     assert table_sources(Settings(social_provider="meta"))["own_posts"] == "meta"
+
+
+def test_zoho_social_replaces_the_account_figures(session):
+    settings = Settings(social_provider="zoho_social")
+    ingest_zoho_social(lambda: session, settings)
+    ingest_zoho_social(lambda: session, settings)
+    assert session.query(ChannelStat).count() == 12   # three accounts, four periods
+    assert session.query(ChannelReach).count() == 6

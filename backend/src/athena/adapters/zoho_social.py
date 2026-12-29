@@ -11,6 +11,7 @@ under `data`:
     insights: {post_id: getSocialPostInsights}
     comments: {post_id: getSocialComments}
     reviews:  getSocialReviews
+    reports:  {followers: getSocialReportsData, periods: [{days, ago, report: ...}], daily: ...}
 
 The response shapes were observed live on 2026-12-28; the fixture's content is made up.
 
@@ -18,7 +19,8 @@ Limits of what Zoho returns: LinkedIn gives no views and no comment text, and re
 only as the 20 most recently updated, with no paging.
 """
 import json
-from datetime import datetime, timezone
+import time
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from athena.adapters import zoho_mcp
@@ -33,11 +35,34 @@ REVIEW_NETWORK = "googlemybusiness"
 POSTS_PER_NETWORK = 30
 # Above 10 a page, Facebook answers in a different shape with no comment counts.
 PAGE_SIZE = 10
-INSIGHT_FIELDS = "post_id,network,posted_time,engagements,impressions,views"
+INSIGHT_FIELDS = "post_id,network,posted_time,engagements,impressions,views,videos"
+
+# The accounts the reports tool is asked about -> the names kept for them.
+ACCOUNTS = {**PLATFORMS, "linkedinprofile": "linkedin_profile"}
+# The reports tool answers with shorter names than it is asked with.
+REPORT_NAMES = {"facebook": "facebook", "instagram": "instagram", "linkedin": "linkedin",
+                "linkedinprofile": "linkedin_profile"}
+# (length in days, how many periods back): eight weeks for the trend lines, then the
+# last 30 days and the 30 before them.
+PERIODS = [(7, ago) for ago in range(8)] + [(30, 0), (30, 1)]
+# Zoho has several "engagements" totals; _engagements picks what its Brand Health table shows.
+ENGAGEMENT_METRICS = ("posts_reactions", "posts_comments", "posts_shares")
+PERIOD_METRICS = ",".join(("net_followers", "reach", "posts_engagements", *ENGAGEMENT_METRICS))
+DAY_MS = 86_400_000
+DAILY_REACH_DAYS = 90
 
 
 def _from_millis(value) -> datetime:
     return datetime.fromtimestamp(int(value) / 1000, tz=timezone.utc)
+
+
+def _views(insights: dict) -> int:
+    """Instagram gives a total for the post. Facebook only counts views on its videos."""
+    total = (insights.get("views") or {}).get("total")
+    if total is None:
+        total = sum((video.get("views") or {}).get("total") or 0
+                    for video in insights.get("videos") or [])
+    return total
 
 
 def _summary_count(post: dict, key: str) -> int | None:
@@ -49,6 +74,27 @@ def _comment_count(post: dict) -> int:
     if count is None:
         count = _summary_count(post, "comments")
     return count or 0
+
+
+def _by_account(report: dict) -> dict[str, dict]:
+    """{account: {metric: value}}. A metric an account does not offer is left out."""
+    out = {}
+    for account in report.get("data", []):
+        name = REPORT_NAMES.get(account.get("network"))
+        if name:
+            out[name] = {i["metric"]: i["values"][-1]["value"]
+                         for i in account.get("insights", []) if i.get("values")}
+    return out
+
+
+def _engagements(network: str, values: dict) -> int | None:
+    """Likes, comments and shares on the period's posts, matched to Brand Health."""
+    if network == "instagram":
+        # Zoho does not report Instagram likes as reactions, and its table leaves shares out.
+        total = values.get("posts_engagements")
+        return None if total is None else total - values.get("posts_shares", 0)
+    parts = [values[m] for m in ENGAGEMENT_METRICS if m in values]
+    return sum(parts) if parts else None
 
 
 def _first_attachment(post: dict) -> dict:
@@ -79,7 +125,7 @@ class ZohoSocialAdapter(SourceAdapter):
         connected = {c["network"] for c in channels.get("data", [])
                      if c.get("status") == "token_active"}
 
-        raw = {"posts": {}, "insights": {}, "comments": {}, "reviews": {}}
+        raw = {"posts": {}, "insights": {}, "comments": {}, "reviews": {}, "reports": {}}
         for network in (*PLATFORMS, REVIEW_NETWORK):
             if network not in connected:
                 self.failed.append(f"{network}: not connected in Zoho Social")
@@ -114,7 +160,31 @@ class ZohoSocialAdapter(SourceAdapter):
                     query={"network": REVIEW_NETWORK, "limit": 100})
             except Exception:
                 self.failed.append("Google reviews: could not be fetched")
+
+        accounts = ",".join(n for n in ACCOUNTS if n in connected)
+        if accounts:
+            try:
+                raw["reports"] = await self._fetch_reports(zoho, portal, brand, accounts)
+            except Exception:
+                self.failed.append("followers and reach: could not be fetched")
         return raw
+
+    @staticmethod
+    async def _fetch_reports(zoho, portal: str, brand: str, accounts: str) -> dict:
+        now = int(time.time() * 1000)
+
+        async def report(metrics: str, dimension: str, days: int, ago: int) -> dict:
+            end = now - ago * days * DAY_MS
+            return await zoho.get(
+                "getSocialReportsData", headers={"portal_id": portal},
+                query={"brand_id": brand, "networks": accounts, "metrics": metrics,
+                       "dimension": dimension, "start_time": end - days * DAY_MS, "end_time": end})
+
+        return {"followers": await report("total_followers", "lifetime", 30, 0),
+                "periods": [{"days": days, "ago": ago,
+                             "report": await report(PERIOD_METRICS, "summary", days, ago)}
+                            for days, ago in PERIODS],
+                "daily": await report("reach", "day", DAILY_REACH_DAYS, 0)}
 
     @staticmethod
     async def _find_brand(zoho) -> tuple[str, str]:
@@ -163,7 +233,7 @@ class ZohoSocialAdapter(SourceAdapter):
                 rows.append({
                     "source_id": post["id"], "platform": PLATFORMS[network], "title": "",
                     "content": post.get("message", ""),
-                    "views": (insights.get("views") or {}).get("total", 0),
+                    "views": _views(insights),
                     "likes": likes, "interactions": comments, "image_b64": "",
                     "_image_src": (media.get("image") or {}).get("src", ""),
                     "permalink": post.get("perma_link", ""),
@@ -186,3 +256,30 @@ class ZohoSocialAdapter(SourceAdapter):
         # Zoho passes Google's own review fields through, so Google's parser applies.
         reviews = GoogleReviewsAdapter(mode="fixture", settings=self.settings)
         return reviews.normalize(raw.get("reviews") or {})
+
+    def normalize_channel_stats(self, raw) -> list[dict]:
+        reports = raw.get("reports") or {}
+        followers = _by_account(reports.get("followers") or {})
+        rows = []
+        for period in reports.get("periods", []):
+            for network, values in _by_account(period["report"]).items():
+                rows.append({
+                    "network": network, "days": period["days"], "ago": period["ago"],
+                    "followers": followers.get(network, {}).get("total_followers")
+                    if period["ago"] == 0 else None,
+                    "new_followers": values.get("net_followers"), "reach": values.get("reach"),
+                    "engagements": _engagements(network, values)})
+        return rows
+
+    def normalize_daily_reach(self, raw) -> list[dict]:
+        """One row per account and day. Zoho does not send the days in date order."""
+        daily = (raw.get("reports") or {}).get("daily") or {}
+        rows: dict[tuple[str, date], int] = {}
+        for account in daily.get("data", []):
+            network = REPORT_NAMES.get(account.get("network"))
+            for insight in account.get("insights", []):
+                if network and insight.get("metric") == "reach":
+                    for point in insight.get("values") or []:
+                        rows[network, _from_millis(point["start_time"]).date()] = point["value"]
+        return [{"network": network, "day": day, "reach": reach}
+                for (network, day), reach in rows.items()]

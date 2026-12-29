@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
-import {
-  competitorPlatformStats, keywordChanges, kpiDeltas, newestFirst,
+import { changeParts, competitorPlatformStats, keywordChanges, channelTotal, groupPosts, pct, newestFirst,
 } from "./derive";
 import { fmt } from "./fmt";
 import type { CompetitorPostRow, KeywordVolumeRow, OwnPostRow } from "../types";
@@ -32,18 +31,20 @@ test("newestFirst sorts by window_date descending", () => {
   expect(newestFirst(rows)[0].id).toBe(2);
 });
 
-const week = (views: number, likes = 0, interactions = 0, posts = 1) =>
-  ({ views, likes, interactions, posts });
 
-test("kpiDeltas compares this week with the week before", () => {
-  const d = kpiDeltas({ ...week(150, 5, 5), previous: week(100, 10, 5), view_platforms: [] });
-  expect(d).toEqual({ views: 50, likes: -50, interactions: 0, posts: 0 });
+test("channelTotal adds up the accounts that report a figure, for one period", () => {
+  const row = (network: string, ago: number, reach: number | null) =>
+    ({ network, days: 30, ago, followers: null, new_followers: 0, reach, engagements: 0 });
+  const rows = [row("facebook", 0, 200), row("instagram", 0, 100), row("linkedin_profile", 0, null),
+    row("facebook", 1, 999)];
+  expect(channelTotal(rows, 30, 0, (r) => r.reach)).toBe(300);
+  expect(channelTotal(rows, 30, 0, (r) => r.reach, ["linkedin_profile"])).toBeNull();
+  expect(channelTotal(rows, 7, 0, (r) => r.reach)).toBeNull();
 });
 
-test("kpiDeltas: null pct when the earlier week's total is 0", () => {
-  const d = kpiDeltas({ ...week(80), previous: week(0, 0, 0, 0), view_platforms: [] });
-  expect(d.views).toBeNull();
-  expect(d.posts).toBeNull();
+test("pct has nothing to compare with when the earlier total is 0", () => {
+  expect(pct(150, 100)).toBe(50);
+  expect(pct(80, 0)).toBeNull();
 });
 
 test("keywordChanges: zero previous volume counts as a first appearance", () => {
@@ -93,4 +94,28 @@ test("competitorPlatformStats aggregates one competitor's posts for a platform",
   expect(fb.lastActive).toBe("2026-07-10T00:00:00Z");
   expect(fb.recent[0].text).toBe("newest");        // newest first
   expect(competitorPlatformStats(posts, "instagram").postsTracked).toBe(1);
+});
+
+test("groupPosts joins a post's copies, allowing a different ending but not a repeat platform", () => {
+  const row = (id: number, platform: string, content: string, day = "2026-12-18") =>
+    ({ id, platform, title: "", content, window_date: `${day}T08:00:00Z` }) as OwnPostRow;
+  const opening = "Need space for your collection? Every piece in its place, stacked and easy to find. Storage units for all, big or small, near the city. ";
+  const groups = groupPosts([
+    row(1, "linkedin", `${opening}Visit us.`), row(2, "instagram", `${opening}Link in bio.`),
+    row(3, "facebook", `${opening}Visit us.`), row(4, "facebook", `${opening}Visit us.`),
+    row(5, "instagram", `${opening}Visit us.`, "2026-12-19"),
+  ]);
+  expect(groups.map((g) => g.map((p) => p.id))).toEqual([[2, 3, 1], [4], [5]]);
+});
+
+test("shows a change as a count, adding a percentage once the earlier figure is 30 or more", () => {
+  const show = (n: number) => String(n);
+  expect(changeParts(4, 1, show)).toEqual(["+3", "1"]);
+  expect(changeParts(3, 16, show)).toEqual(["Down 13", "16"]);
+  expect(changeParts(440, 346, show)).toEqual(["+94 (up 27%)", "346"]);
+  expect(changeParts(252, 346, show)).toEqual(["\u221294 (down 27%)", "346"]);
+  expect(changeParts(40, 29, show)).toEqual(["+11", "29"]);
+  expect(changeParts(5, 0, show)).toEqual(["+5", "0"]);
+  expect(changeParts(501, 500, show)).toEqual(["+1", "500"]);       // too small for a percentage
+  expect(changeParts(7, 7, show)).toEqual(["No change", "7"]);
 });

@@ -1,7 +1,11 @@
 export interface ListResponse<T> { items: T[]; count: number; }
 
-export interface KpiTotals { posts: number; views: number; likes: number; interactions: number; }
-export interface KpiSnapshot extends KpiTotals { previous: KpiTotals; view_platforms: string[]; }
+export interface DailyReachRow { network: string; day: string; reach: number; }
+/** One social account's figures for a `days`-long period; `ago` 0 is the latest, 1 the one before. */
+export interface ChannelStatRow {
+  network: string; days: number; ago: number;
+  followers: number | null; new_followers: number | null; reach: number | null; engagements: number | null;
+}
 export interface TopPost { source_id: string; platform: string; content: string;
   views: number; likes: number; interactions: number; }
 export interface CommentInsights { summary: string; themes: string[]; sentiment: string;
@@ -46,7 +50,7 @@ export interface EffectivePrompt { key: string; effective_prompt: string; }
 
 export interface OwnPostRow { id: number; source_id: string; platform: string; title: string;
   content: string; views: number; likes: number; interactions: number; image_b64: string;
-  permalink: string; is_video: boolean; window_date: string; }
+  permalink: string; is_video: boolean; window_date: string; has_image?: boolean; }
 export interface PostCommentRow { id: number; source_id: string; post_source_id: string;
   text: string; window_date: string; }
 export interface CompetitorPostRow { id: number; source_id: string; competitor: string;
