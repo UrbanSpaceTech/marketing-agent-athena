@@ -1,6 +1,7 @@
 export interface ListResponse<T> { items: T[]; count: number; }
 
-export interface KpiSnapshot { posts: number; views: number; likes: number; interactions: number; }
+export interface KpiTotals { posts: number; views: number; likes: number; interactions: number; }
+export interface KpiSnapshot extends KpiTotals { previous: KpiTotals; view_platforms: string[]; }
 export interface TopPost { source_id: string; platform: string; content: string;
   views: number; likes: number; interactions: number; }
 export interface CommentInsights { summary: string; themes: string[]; sentiment: string;

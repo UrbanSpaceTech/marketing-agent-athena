@@ -32,46 +32,18 @@ test("newestFirst sorts by window_date descending", () => {
   expect(newestFirst(rows)[0].id).toBe(2);
 });
 
-test("kpiDeltas: null with fewer than two windows", () => {
-  expect(kpiDeltas([own({})])).toBeNull();
-  expect(kpiDeltas([])).toBeNull();
+const week = (views: number, likes = 0, interactions = 0, posts = 1) =>
+  ({ views, likes, interactions, posts });
+
+test("kpiDeltas compares this week with the week before", () => {
+  const d = kpiDeltas({ ...week(150, 5, 5), previous: week(100, 10, 5), view_platforms: [] });
+  expect(d).toEqual({ views: 50, likes: -50, interactions: 0, posts: 0 });
 });
 
-test("kpiDeltas compares the newest window against the week-earlier window", () => {
-  const rows = [
-    own({ views: 100, likes: 10, interactions: 5, window_date: "2026-07-01T00:00:00Z" }),
-    own({ views: 150, likes: 5, interactions: 5, window_date: "2026-07-08T00:00:00Z" }),
-  ];
-  const d = kpiDeltas(rows)!;
-  expect(d.views).toBe(50);        // +50%
-  expect(d.likes).toBe(-50);       // -50%
-  expect(d.interactions).toBe(0);
-  expect(d.posts).toBe(0);         // 1 post each window
-});
-
-test("kpiDeltas: null pct when previous window total is 0", () => {
-  const rows = [
-    own({ views: 0, window_date: "2026-07-01T00:00:00Z" }),
-    own({ views: 80, window_date: "2026-07-08T00:00:00Z" }),
-  ];
-  expect(kpiDeltas(rows)!.views).toBeNull();
-});
-
-test("kpiDeltas: null when the only other window is an adjacent daily snapshot", () => {
-  const rows = [
-    own({ views: 100, window_date: "2026-07-07T00:00:00Z" }),
-    own({ views: 150, window_date: "2026-07-08T00:00:00Z" }),
-  ];
-  expect(kpiDeltas(rows)).toBeNull();
-});
-
-test("kpiDeltas picks the window closest to 7 days back, skipping daily neighbours", () => {
-  const rows = [
-    own({ views: 100, window_date: "2026-07-01T00:00:00Z" }),
-    own({ views: 999, window_date: "2026-07-07T00:00:00Z" }),
-    own({ views: 150, window_date: "2026-07-08T00:00:00Z" }),
-  ];
-  expect(kpiDeltas(rows)!.views).toBe(50); // 07-08 vs 07-01, not vs 07-07
+test("kpiDeltas: null pct when the earlier week's total is 0", () => {
+  const d = kpiDeltas({ ...week(80), previous: week(0, 0, 0, 0), view_platforms: [] });
+  expect(d.views).toBeNull();
+  expect(d.posts).toBeNull();
 });
 
 test("keywordChanges: zero previous volume counts as a first appearance", () => {

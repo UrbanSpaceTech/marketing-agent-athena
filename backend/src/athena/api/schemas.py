@@ -100,11 +100,16 @@ class IngestResponse(BaseModel):
     skipped: bool = False
 
 
-class KpiSnapshotOut(BaseModel):
+class KpiTotalsOut(BaseModel):
     posts: int
     views: int
     likes: int
     interactions: int
+
+
+class KpiSnapshotOut(KpiTotalsOut):
+    previous: KpiTotalsOut          # the 7 days before this week
+    view_platforms: list[str]       # platforms whose posts report views this week
 
 
 class TopPostOut(BaseModel):

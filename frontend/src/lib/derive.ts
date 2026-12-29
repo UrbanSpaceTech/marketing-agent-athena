@@ -1,4 +1,4 @@
-import type { CompetitorPostRow, KeywordVolumeRow, OwnPostRow } from "../types";
+import type { CompetitorPostRow, KeywordVolumeRow, KpiSnapshot } from "../types";
 
 interface Windowed { window_date: string }
 
@@ -23,26 +23,13 @@ export interface KpiDeltas {
   views: number | null; likes: number | null; interactions: number | null; posts: number | null;
 }
 
-/** Week-over-week deltas: compares the newest window against the window closest
-    to 7 days earlier (5-9 day tolerance). Null when no ~week-apart window exists,
-    so "vs last week" badges never compare adjacent daily snapshots. */
-export function kpiDeltas(rows: OwnPostRow[]): KpiDeltas | null {
-  const days = windowDays(rows);
-  if (days.length < 2) return null;
-  const curDay = days[days.length - 1];
-  const curMs = Date.parse(curDay);
-  const prevDay = days.slice(0, -1)
-    .map((d) => ({ d, diff: (curMs - Date.parse(d)) / 86_400_000 }))
-    .filter((x) => x.diff >= 5 && x.diff <= 9)
-    .sort((a, b) => Math.abs(a.diff - 7) - Math.abs(b.diff - 7))[0]?.d;
-  if (prevDay === undefined) return null;
-  const sum = (d: string, f: (r: OwnPostRow) => number) =>
-    rows.filter((r) => day(r.window_date) === d).reduce((acc, r) => acc + f(r), 0);
+/** The last 7 days against the 7 days before. Null where the earlier week's total is 0. */
+export function kpiDeltas({ previous, ...current }: KpiSnapshot): KpiDeltas {
   return {
-    views: pct(sum(curDay, (r) => r.views), sum(prevDay, (r) => r.views)),
-    likes: pct(sum(curDay, (r) => r.likes), sum(prevDay, (r) => r.likes)),
-    interactions: pct(sum(curDay, (r) => r.interactions), sum(prevDay, (r) => r.interactions)),
-    posts: pct(sum(curDay, () => 1), sum(prevDay, () => 1)),
+    views: pct(current.views, previous.views),
+    likes: pct(current.likes, previous.likes),
+    interactions: pct(current.interactions, previous.interactions),
+    posts: pct(current.posts, previous.posts),
   };
 }
 

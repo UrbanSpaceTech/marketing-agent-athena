@@ -17,15 +17,28 @@ def _week_start(reference: datetime | None) -> datetime:
     return ref - timedelta(days=7)
 
 
-def weekly_kpi(session: Session, reference: datetime | None = None) -> dict:
-    since = _week_start(reference)
+def _totals(session: Session, *window) -> dict:
     row = session.query(
         func.count(OwnPost.id),
         func.coalesce(func.sum(OwnPost.views), 0),
         func.coalesce(func.sum(OwnPost.likes), 0),
         func.coalesce(func.sum(OwnPost.interactions), 0),
-    ).filter(OwnPost.window_date >= since).one()
+    ).filter(*window).one()
     return {"posts": row[0], "views": int(row[1]), "likes": int(row[2]), "interactions": int(row[3])}
+
+
+def weekly_kpi(session: Session, reference: datetime | None = None) -> dict:
+    """The last 7 days, the 7 days before them, and which platforms the views come from."""
+    since = _week_start(reference)
+    this_week = OwnPost.window_date >= since
+    viewed = (session.query(OwnPost.platform).filter(this_week, OwnPost.views > 0)
+              .distinct().all())
+    return {
+        **_totals(session, this_week),
+        "previous": _totals(session, OwnPost.window_date >= since - timedelta(days=7),
+                            OwnPost.window_date < since),
+        "view_platforms": sorted(r[0] for r in viewed),
+    }
 
 
 class EngagementState(TypedDict):
@@ -36,8 +49,10 @@ class EngagementState(TypedDict):
 
 def _top_post(session: Session, reference: datetime) -> dict | None:
     since = _week_start(reference)
+    # Most interactions; a tie (common in a quiet week) goes to views, then likes.
     post = (session.query(OwnPost).filter(OwnPost.window_date >= since)
-            .order_by(OwnPost.interactions.desc()).first())
+            .order_by(OwnPost.interactions.desc(), OwnPost.views.desc(), OwnPost.likes.desc(),
+                      OwnPost.window_date.desc()).first())
     if not post:
         return None
     return {"source_id": post.source_id, "platform": post.platform, "content": post.content,
