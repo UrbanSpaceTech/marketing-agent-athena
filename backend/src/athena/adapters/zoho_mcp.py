@@ -11,7 +11,8 @@ from urllib.parse import parse_qsl, urlsplit
 TOKEN_DIR = Path.home() / ".athena" / "zoho_mcp_oauth"
 # Fixed, so the redirect address registered on the first sign-in stays valid on later runs.
 CALLBACK_PORT = 8917
-SIGN_IN_HINT = "sign in again with: uv run python scripts/zoho_mcp_probe.py"
+SIGN_IN_HINT = ("sign in again with: python -m athena.zoho_signin on a server, or "
+                "uv run python scripts/zoho_mcp_probe.py on your own computer")
 # These libraries log request and sign-in addresses, which carry the server URL.
 _QUIET = {"fastmcp": logging.CRITICAL, "mcp": logging.CRITICAL,
           "httpx": logging.WARNING, "httpx2": logging.WARNING,
@@ -43,9 +44,10 @@ def quiet_libraries() -> None:
         logging.getLogger(name).setLevel(level)
 
 
-def saved_signin(interactive: bool):
+def saved_signin(interactive: bool, provider=None):
     """OAuth that keeps its tokens on disk. Unless `interactive`, a missing or expired
-    sign-in raises instead of opening a browser, which a server job cannot answer."""
+    sign-in raises instead of opening a browser, which a server job cannot answer.
+    `provider` is an OAuth subclass that asks for approval some other way."""
     from fastmcp.client.auth import OAuth
     from key_value.aio.stores.filetree import (FileTreeStore,
                                                FileTreeV1CollectionSanitizationStrategy,
@@ -61,7 +63,7 @@ def saved_signin(interactive: bool):
         data_directory=TOKEN_DIR,
         key_sanitization_strategy=FileTreeV1KeySanitizationStrategy(TOKEN_DIR),
         collection_sanitization_strategy=FileTreeV1CollectionSanitizationStrategy(TOKEN_DIR))
-    provider = OAuth if interactive else StoredOnly
+    provider = provider or (OAuth if interactive else StoredOnly)
     return provider(token_storage=store, callback_port=CALLBACK_PORT)
 
 
@@ -96,7 +98,7 @@ class ZohoSocialSession:
         return data if isinstance(data, dict) else {"data": data}
 
 
-def run(url: str, work, *, interactive: bool = False):
+def run(url: str, work, *, interactive: bool = False, provider=None, timeout: float = 60):
     """Open a connection, await `work(session)` and return its result."""
     if not url:
         raise RuntimeError("ZOHO_MCP_URL is not set; add it to backend/.env")
@@ -107,8 +109,8 @@ def run(url: str, work, *, interactive: bool = False):
 
         # Uncompressed: a gzipped Zoho reply has arrived truncated and dropped the connection.
         transport = StreamableHttpTransport(url, headers={"Accept-Encoding": "identity"},
-                                            auth=saved_signin(interactive))
-        async with Client(transport, timeout=60) as client:
+                                            auth=saved_signin(interactive, provider))
+        async with Client(transport, timeout=timeout) as client:
             return await work(ZohoSocialSession(client))
 
     quiet_libraries()
