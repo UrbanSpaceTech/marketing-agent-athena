@@ -14,7 +14,7 @@ test("data endpoints read the count then fetch the tail window", async () => {
   vi.stubGlobal("fetch", f);
   await api.ownPosts();
   expect(f.mock.calls[0][0]).toBe("/data/own-posts?limit=1&offset=0");
-  expect(f.mock.calls[1][0]).toBe(`/data/own-posts?limit=${DATA_LIMIT}&offset=700`);
+  expect(f.mock.calls[1][0]).toBe(`/data/own-posts?limit=${DATA_LIMIT}&offset=700&images=false`);
 });
 
 test("tail fetch clamps offset to 0 for small tables", async () => {
@@ -23,7 +23,7 @@ test("tail fetch clamps offset to 0 for small tables", async () => {
     .mockResolvedValueOnce(okJson({ items: [], count: 10 }));
   vi.stubGlobal("fetch", f);
   await api.ownPosts();
-  expect(f.mock.calls[1][0]).toBe(`/data/own-posts?limit=${DATA_LIMIT}&offset=0`);
+  expect(f.mock.calls[1][0]).toBe(`/data/own-posts?limit=${DATA_LIMIT}&offset=0&images=false`);
 });
 
 test("generatePost POSTs the body", async () => {
@@ -42,7 +42,7 @@ test("generatePost POSTs the body", async () => {
 
 test("non-ok responses throw ApiError with status", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: "boom" }));
-  await expect(api.weeklyKpi()).rejects.toBeInstanceOf(ApiError);
+  await expect(api.channelStats()).rejects.toBeInstanceOf(ApiError);
 });
 
 test("204 responses resolve to undefined", async () => {

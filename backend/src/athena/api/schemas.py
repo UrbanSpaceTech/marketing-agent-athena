@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,6 +23,27 @@ class OwnPostOut(_ORM):
     permalink: str
     is_video: bool
     window_date: datetime
+    has_image: bool = False
+
+
+class LastUpdatedOut(BaseModel):
+    updated_at: datetime | None
+
+
+class ChannelStatOut(_ORM):
+    network: str
+    days: int
+    ago: int
+    followers: int | None
+    new_followers: int | None
+    reach: int | None
+    engagements: int | None
+
+
+class DailyReachOut(_ORM):
+    network: str
+    day: date
+    reach: int
 
 
 class PostCommentOut(_ORM):

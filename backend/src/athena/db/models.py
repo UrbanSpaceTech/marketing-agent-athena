@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, Index, Integer, String, Text,
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, Index, Integer, String, Text,
                         UniqueConstraint, text)
 from sqlalchemy.ext.mutable import MutableList
 from sqlalchemy.orm import Mapped, mapped_column
@@ -166,6 +166,33 @@ class SkillDefinition(Base):
     content: Mapped[str] = mapped_column(Text, default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow,
                                                   onupdate=_utcnow)
+
+
+class IngestRun(Base):
+    __tablename__ = "ingest_runs"
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ChannelStat(Base):
+    """One social account's figures for a `days`-long period, as Zoho Social reports them.
+    `ago` counts periods back: 0 is the latest, 1 the one before it."""
+    __tablename__ = "channel_stats"
+    network: Mapped[str] = mapped_column(String(32), primary_key=True)
+    days: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    ago: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    followers: Mapped[int | None] = mapped_column(Integer, nullable=True)   # latest period only
+    new_followers: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reach: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    engagements: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ChannelReach(Base):
+    """The people one social account reached on one day, as Zoho Social reports it."""
+    __tablename__ = "channel_reach"
+    network: Mapped[str] = mapped_column(String(32), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    reach: Mapped[int] = mapped_column(Integer)
 
 
 class OAuthToken(Base):
