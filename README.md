@@ -77,6 +77,7 @@ Everything is env-driven via `backend/.env` — see `backend/.env.example` (grou
 | `DATABASE_URL` | Postgres URL for LIVE data; `DB_AUTO_CREATE=true` (default) creates the DB if missing and migrates to head on startup |
 | `FIXTURE_DATABASE_URL` | Separate Postgres URL holding all fixture rows. Served for every source in `SOURCE_MODE=fixture`, and for fixture-pinned sources in live mode (per-source routing), so fixture rows never share tables with live data (empty → single-DB fallback into `DATABASE_URL`) |
 | `SOURCE_MODE` + `META_`/`GOOGLE_REVIEWS_`/`GOOGLE_ADS_`/`ZOHO_SOURCE_MODE` | `fixture` \| `live` per data source (per-source overrides win in live mode; fixture mode forces every source to fixture) |
+| `SOCIAL_PROVIDER` + `ZOHO_SOCIAL_SOURCE_MODE` | `meta` (default) \| `zoho_social`: who supplies own posts, comments and Google reviews. Zoho Social has sample data only so far; live fetch is not built |
 | `LLM_MODE` + `CLAUDE_API_KEY` | `fake` \| `live` text AI (Claude, default model `claude-sonnet-5`) |
 | `IMAGE_MODE` + `GEMINI_API_KEY` | `fake` \| `live` image AI (Gemini) |
 | `CANVA_MODE` + Canva tokens | `fake` \| `live` Canva Connect handoff |
@@ -108,7 +109,7 @@ All read endpoints accept `?limit=` and `?offset=` and return `{ "items": [...],
 ### Ingestion trigger (tag: ingestion)
 | Method | Path | Description |
 |---|---|---|
-| POST | /ingest/{source} | Run a source's ingestion in its configured mode; rows land in the DB that mode selects. `source` ∈ {meta, competitor, google_reviews, google_ads, zoho, competitor_reviews}. Returns `{source, inserted, updated, total, skipped}` (total == inserted + updated; `skipped: true` with zero counts only in the degenerate single-DB live config — fixture-pinned source with no `FIXTURE_DATABASE_URL`). |
+| POST | /ingest/{source} | Run a source's ingestion in its configured mode; rows land in the DB that mode selects. `source` ∈ {meta, competitor, google_reviews, google_ads, zoho, competitor_reviews, zoho_social}. Returns `{source, inserted, updated, total, skipped}` (total == inserted + updated; `skipped: true` with zero counts only in the degenerate single-DB live config — fixture-pinned source with no `FIXTURE_DATABASE_URL`). |
 
 ### Data sources & modes
 Each source has a `live | fixture` adapter selected by env. Default is `fixture` (SOURCE_MODE=fixture); override per source:

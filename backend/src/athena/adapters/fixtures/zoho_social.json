@@ -1,0 +1,598 @@
+{
+  "posts": {
+    "facebookpage": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "200000000000001_300000000000000",
+          "created_time": 1798365600000,
+          "message": "Year-end clear-out? Store it with us from S$60/month at Bukit Merah.",
+          "perma_link": "https://www.facebook.com/example/posts/0",
+          "comment_count": 2,
+          "comments": {
+            "summary": {
+              "total_count": 2
+            }
+          },
+          "reactions": {
+            "summary": {
+              "total_count": 42
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "album",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/fb0.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "200000000000001_300000000000001",
+          "created_time": 1798279200000,
+          "message": "Hot desks from S$28/day. Fast wifi, meeting rooms by the hour.",
+          "perma_link": "https://www.facebook.com/example/posts/1",
+          "comment_count": 0,
+          "comments": {
+            "summary": {
+              "total_count": 0
+            }
+          },
+          "reactions": {
+            "summary": {
+              "total_count": 18
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "photo",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/fb1.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "200000000000001_300000000000002",
+          "created_time": 1798106400000,
+          "message": "Same-day fulfilment for your online store, packs from S$1.20.",
+          "perma_link": "https://www.facebook.com/example/posts/2",
+          "comment_count": 1,
+          "comments": {
+            "summary": {
+              "total_count": 1
+            }
+          },
+          "reactions": {
+            "summary": {
+              "total_count": 31
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "photo",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/fb2.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "200000000000001_300000000000003",
+          "created_time": 1798020000000,
+          "message": "Valet Storage: we pack, we move, we store, we return.",
+          "perma_link": "https://www.facebook.com/example/posts/3",
+          "comment_count": 0,
+          "comments": {
+            "summary": {
+              "total_count": 0
+            }
+          },
+          "reactions": {
+            "summary": {
+              "total_count": 9
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "photo",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/fb3.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "instagram": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "18000000000000000",
+          "created_time": 1798459200000,
+          "message": "Year-end clear-out? Store it with us from S$60/month at Bukit Merah.",
+          "perma_link": "https://www.instagram.com/p/example0/",
+          "comment_count": 3,
+          "like_count": 57,
+          "attachments": {
+            "data": [
+              {
+                "media_type": "CAROUSEL_ALBUM",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/ig0.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "18000000000000001",
+          "created_time": 1798200000000,
+          "message": "Hot desks from S$28/day. Fast wifi, meeting rooms by the hour.",
+          "perma_link": "https://www.instagram.com/p/example1/",
+          "comment_count": 0,
+          "like_count": 22,
+          "attachments": {
+            "data": [
+              {
+                "media_type": "VIDEO",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/ig1.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "18000000000000002",
+          "created_time": 1798113600000,
+          "message": "Same-day fulfilment for your online store, packs from S$1.20.",
+          "perma_link": "https://www.instagram.com/p/example2/",
+          "comment_count": 1,
+          "like_count": 36,
+          "attachments": {
+            "data": [
+              {
+                "media_type": "CAROUSEL_ALBUM",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/ig2.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "18000000000000003",
+          "created_time": 1798027200000,
+          "message": "Valet Storage: we pack, we move, we store, we return.",
+          "perma_link": "https://www.instagram.com/p/example3/",
+          "comment_count": 0,
+          "like_count": 14,
+          "attachments": {
+            "data": [
+              {
+                "media_type": "CAROUSEL_ALBUM",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/ig3.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "linkedinpage": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "7600000000000000000",
+          "created_time": 1798362000000,
+          "message": "Year-end clear-out? Store it with us from S$60/month at Bukit Merah.",
+          "perma_link": "https://www.linkedin.com/feed/update/example0",
+          "comment_count": 0,
+          "like_count": 12,
+          "reactions": {
+            "summary": {
+              "total_count": 12
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "image",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/li0.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "7600000000000000001",
+          "created_time": 1798102800000,
+          "message": "Hot desks from S$28/day. Fast wifi, meeting rooms by the hour.",
+          "perma_link": "https://www.linkedin.com/feed/update/example1",
+          "comment_count": 0,
+          "like_count": 7,
+          "reactions": {
+            "summary": {
+              "total_count": 7
+            }
+          },
+          "attachments": {
+            "data": [
+              {
+                "media_type": "image",
+                "media": {
+                  "data": [
+                    {
+                      "image": {
+                        "src": "https://example.com/li1.jpg"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "insights": {
+    "200000000000001_300000000000000": {
+      "data": {
+        "post_id": "200000000000001_300000000000000",
+        "post_type": "PHOTO",
+        "network": "facebook",
+        "posted_time": 1798365600000,
+        "engagements": {
+          "likes": {
+            "total": 42
+          },
+          "comments": {
+            "total": 2
+          }
+        },
+        "impressions": {
+          "total": 378
+        }
+      }
+    },
+    "200000000000001_300000000000001": {
+      "data": {
+        "post_id": "200000000000001_300000000000001",
+        "post_type": "PHOTO",
+        "network": "facebook",
+        "posted_time": 1798279200000,
+        "engagements": {
+          "likes": {
+            "total": 18
+          },
+          "comments": {
+            "total": 0
+          }
+        },
+        "impressions": {
+          "total": 162
+        }
+      }
+    },
+    "200000000000001_300000000000002": {
+      "data": {
+        "post_id": "200000000000001_300000000000002",
+        "post_type": "PHOTO",
+        "network": "facebook",
+        "posted_time": 1798106400000,
+        "engagements": {
+          "likes": {
+            "total": 31
+          },
+          "comments": {
+            "total": 1
+          }
+        },
+        "impressions": {
+          "total": 279
+        }
+      }
+    },
+    "200000000000001_300000000000003": {
+      "data": {
+        "post_id": "200000000000001_300000000000003",
+        "post_type": "PHOTO",
+        "network": "facebook",
+        "posted_time": 1798020000000,
+        "engagements": {
+          "likes": {
+            "total": 9
+          },
+          "comments": {
+            "total": 0
+          }
+        },
+        "impressions": {
+          "total": 81
+        }
+      }
+    },
+    "18000000000000000": {
+      "data": {
+        "post_id": "18000000000000000",
+        "post_type": "CAROUSEL_ALBUM",
+        "network": "instagram",
+        "engagements": {
+          "likes": {
+            "total": 57
+          },
+          "comments": {
+            "total": 3
+          }
+        },
+        "impressions": {
+          "total": 456
+        },
+        "views": {
+          "total": 627
+        }
+      }
+    },
+    "18000000000000001": {
+      "data": {
+        "post_id": "18000000000000001",
+        "post_type": "CAROUSEL_ALBUM",
+        "network": "instagram",
+        "engagements": {
+          "likes": {
+            "total": 22
+          },
+          "comments": {
+            "total": 0
+          }
+        },
+        "impressions": {
+          "total": 176
+        },
+        "views": {
+          "total": 242
+        }
+      }
+    },
+    "18000000000000002": {
+      "data": {
+        "post_id": "18000000000000002",
+        "post_type": "CAROUSEL_ALBUM",
+        "network": "instagram",
+        "engagements": {
+          "likes": {
+            "total": 36
+          },
+          "comments": {
+            "total": 1
+          }
+        },
+        "impressions": {
+          "total": 288
+        },
+        "views": {
+          "total": 396
+        }
+      }
+    },
+    "18000000000000003": {
+      "data": {
+        "post_id": "18000000000000003",
+        "post_type": "CAROUSEL_ALBUM",
+        "network": "instagram",
+        "engagements": {
+          "likes": {
+            "total": 14
+          },
+          "comments": {
+            "total": 0
+          }
+        },
+        "impressions": {
+          "total": 112
+        },
+        "views": {
+          "total": 154
+        }
+      }
+    }
+  },
+  "comments": {
+    "200000000000001_300000000000000": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "900000000000000",
+          "created_time": 1798466400000,
+          "message": "How much is a 5x5 unit per month?",
+          "from": {
+            "profile_name": "sample_user_00",
+            "name": "Sample User 00"
+          }
+        },
+        {
+          "id": "900000000000001",
+          "created_time": 1798466400000,
+          "message": "Is there a minimum contract?",
+          "from": {
+            "profile_name": "sample_user_01",
+            "name": "Sample User 01"
+          }
+        }
+      ]
+    },
+    "200000000000001_300000000000002": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "900000000000010",
+          "created_time": 1798466400000,
+          "message": "Do you deliver on weekends?",
+          "from": {
+            "profile_name": "sample_user_10",
+            "name": "Sample User 10"
+          }
+        }
+      ]
+    },
+    "18000000000000000": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "900000000000020",
+          "created_time": 1798466400000,
+          "message": "Can I access my unit at night?",
+          "from": {
+            "profile_name": "sample_user_20",
+            "name": "Sample User 20"
+          }
+        },
+        {
+          "id": "900000000000021",
+          "created_time": 1798466400000,
+          "message": "Looks clean and tidy!",
+          "from": {
+            "profile_name": "sample_user_21",
+            "name": "Sample User 21"
+          }
+        },
+        {
+          "id": "900000000000022",
+          "created_time": 1798466400000,
+          "message": "Do you have smaller lockers?",
+          "from": {
+            "profile_name": "sample_user_22",
+            "name": "Sample User 22"
+          }
+        }
+      ]
+    },
+    "18000000000000002": {
+      "cursor": "sample",
+      "data": [
+        {
+          "id": "900000000000030",
+          "created_time": 1798466400000,
+          "message": "What are the hot desk opening hours?",
+          "from": {
+            "profile_name": "sample_user_30",
+            "name": "Sample User 30"
+          }
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "reviews": [
+      {
+        "reviewId": "zoho-sample-review-0",
+        "starRating": "FIVE",
+        "comment": "Clean facility and the staff were helpful with my move.",
+        "reviewer": {
+          "displayName": "Sample Reviewer 0"
+        },
+        "createTime": "2026-12-27T08:00:00.000000Z",
+        "updateTime": "2026-12-27T08:00:00.000000Z"
+      },
+      {
+        "reviewId": "zoho-sample-review-1",
+        "starRating": "FIVE",
+        "comment": "Booking online was quick.",
+        "reviewer": {
+          "displayName": "Sample Reviewer 1"
+        },
+        "createTime": "2026-12-22T08:00:00.000000Z",
+        "updateTime": "2026-12-22T08:00:00.000000Z"
+      },
+      {
+        "reviewId": "zoho-sample-review-2",
+        "starRating": "FOUR",
+        "comment": "Good unit, loading bay gets busy on Saturdays.",
+        "reviewer": {
+          "displayName": "Sample Reviewer 2"
+        },
+        "createTime": "2026-12-15T08:00:00.000000Z",
+        "updateTime": "2026-12-15T08:00:00.000000Z"
+      },
+      {
+        "reviewId": "zoho-sample-review-3",
+        "starRating": "THREE",
+        "comment": "",
+        "reviewer": {
+          "displayName": "Sample Reviewer 3"
+        },
+        "createTime": "2026-12-09T08:00:00.000000Z",
+        "updateTime": "2026-12-09T08:00:00.000000Z"
+      }
+    ],
+    "averageRating": 4.25,
+    "totalReviewCount": 4
+  }
+}

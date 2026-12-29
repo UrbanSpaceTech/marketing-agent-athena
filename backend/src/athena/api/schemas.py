@@ -346,6 +346,7 @@ class SourceModesOut(BaseModel):
     google_ads: str
     zoho: str
     google_places: str
+    zoho_social: str
 
 
 class AiModesOut(BaseModel):
@@ -357,3 +358,4 @@ class AiModesOut(BaseModel):
 class ModesOut(BaseModel):
     sources: SourceModesOut
     ai: AiModesOut
+    social_provider: str

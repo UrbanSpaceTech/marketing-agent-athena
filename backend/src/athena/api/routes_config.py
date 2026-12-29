@@ -29,6 +29,7 @@ def modes(settings: Settings = Depends(get_settings)):
         "sources": {s: settings.source_mode_for(s) for s in KNOWN_SOURCES},
         "ai": {"llm": settings.llm_mode, "image": settings.image_mode,
                "canva": settings.canva_mode},
+        "social_provider": settings.social_provider,
     }
 
 

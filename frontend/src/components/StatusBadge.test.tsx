@@ -35,3 +35,21 @@ test("renders nothing when the modes fetch fails", async () => {
   await new Promise((r) => setTimeout(r, 0));
   expect(container.querySelector(".stat-badge")).toBeNull();
 });
+
+test("own-post and review badges follow the social provider", async () => {
+  const modes = {
+    social_provider: "zoho_social",
+    sources: { meta: "fixture", google_reviews: "fixture", zoho_social: "live" },
+    ai: MODES.ai,
+  };
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(ok(modes))));
+  render(
+    <ModesProvider>
+      <StatusBadge kind="data" source="own_posts" />
+      <StatusBadge kind="data" source="reviews" />
+      <StatusBadge kind="data" source="meta" />
+    </ModesProvider>,
+  );
+  expect(await screen.findAllByText("Live")).toHaveLength(2);
+  expect(screen.getByText("Fixture")).toBeInTheDocument(); // competitor data stays on Meta
+});

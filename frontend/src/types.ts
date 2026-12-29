@@ -60,11 +60,12 @@ export interface KeywordVolumeRow { id: number; source_id: string; keyword: stri
 export interface ZohoChatRow { id: number; source_id: string; transcript: string; window_date: string; }
 
 export type IngestSource =
-  "meta" | "competitor" | "google_reviews" | "google_ads" | "zoho" | "competitor_reviews";
+  "meta" | "competitor" | "google_reviews" | "google_ads" | "zoho" | "competitor_reviews"
+  | "zoho_social";
 export interface IngestResponse {
   source: string; inserted: number; updated: number; total: number; failed: string[];
-  /** True only in the degenerate single-DB live config (fixture-pinned source with no
-   *  fixture DB configured); with one configured, sources route there and never skip. */
+  /** True when the job did not run: the source is not the selected social provider, or
+   *  it is fixture-pinned in live mode with no fixture DB configured. */
   skipped: boolean;
 }
 
@@ -72,7 +73,10 @@ export interface IngestResponse {
 export interface GenRequest { title: string; context: string; }
 
 export interface Modes {
-  sources: { meta: string; google_reviews: string; google_ads: string; zoho: string; google_places: string };
+  sources: { meta: string; google_reviews: string; google_ads: string; zoho: string; google_places: string;
+    zoho_social?: string };
+  /** Who supplies own posts, comments and Google reviews. */
+  social_provider?: "meta" | "zoho_social";
   ai: { llm: string; image: string; canva: string };
 }
 export interface StreamProgress { step: number; total: number; label: string }

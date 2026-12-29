@@ -5,7 +5,7 @@ import type { IngestSource } from "../../types";
 import { SectionCard } from "./SectionCard";
 
 const INGEST_SOURCES: IngestSource[] = ["meta", "competitor", "google_reviews",
-  "google_ads", "zoho", "competitor_reviews"];
+  "google_ads", "zoho", "competitor_reviews", "zoho_social"];
 
 export function DataSourcesSection() {
   const toast = useToast();
@@ -17,10 +17,9 @@ export function DataSourcesSection() {
     try {
       const r = await api.ingest(source);
       if (r.skipped) {
-        // Degenerate single-DB live config (no fixture DB): the backend refuses to
-        // write fixture rows into the live DB. With a fixture DB configured, sources
-        // are routed there instead and never skip. Not an error — run-all keeps going.
-        setResults((m) => ({ ...m, [source]: "skipped (no fixture DB configured)" }));
+        // Not in use with the current settings (social provider, or fixture-pinned in
+        // live mode with no fixture DB). Not an error — run-all keeps going.
+        setResults((m) => ({ ...m, [source]: "skipped (not in use with current settings)" }));
         toast(`Skipped ${source}`);
       } else {
         const failed = r.failed.length ? ` · failed: ${r.failed.join(", ")}` : "";

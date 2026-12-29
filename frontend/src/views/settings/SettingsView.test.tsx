@@ -98,7 +98,7 @@ test("shows skipped notice for a skip-reported source instead of counts", async 
   const section = (await screen.findByText("Data Sources")).closest(".card") as HTMLElement;
   const row = within(section).getByText("google_reviews").closest(".sdraft-row") as HTMLElement;
   await userEvent.click(within(row).getByRole("button", { name: /ingest/i }));
-  expect(await within(row).findByText(/skipped \(no fixture DB configured\)/)).toBeInTheDocument();
+  expect(await within(row).findByText(/skipped \(not in use with current settings\)/)).toBeInTheDocument();
   expect(screen.queryByText(/Failed/)).toBeNull(); // a skip is not an error
 });
 
@@ -107,10 +107,10 @@ test("run-all continues past a skipped source", async () => {
   render(<ToastProvider><SettingsView /></ToastProvider>);
   const section = (await screen.findByText("Data Sources")).closest(".card") as HTMLElement;
   await userEvent.click(within(section).getByRole("button", { name: /ingest all/i }));
-  // google_reviews (3rd of 6) is skipped; the loop must still reach the last source.
+  // google_reviews (3rd of 7) is skipped; the loop must still reach the last source.
   await waitFor(() => expect(calls.find((c) =>
     c.url === "/ingest/competitor_reviews" && c.init?.method === "POST")).toBeDefined());
-  expect(calls.filter((c) => c.url.startsWith("/ingest/")).length).toBe(6);
+  expect(calls.filter((c) => c.url.startsWith("/ingest/")).length).toBe(7);
 });
 
 test("skill delete surfaces detached agents in one toast", async () => {

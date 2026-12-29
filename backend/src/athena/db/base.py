@@ -26,6 +26,17 @@ SOURCE_TABLES = {
     "zoho_chats": "zoho",
 }
 
+# Tables Zoho Social fills in place of Meta and Google when SOCIAL_PROVIDER=zoho_social.
+ZOHO_SOCIAL_TABLES = ("own_posts", "post_comments", "google_reviews")
+
+
+def table_sources(settings: Settings) -> dict[str, str]:
+    """SOURCE_TABLES as it applies under the configured social provider."""
+    if settings.social_provider != "zoho_social":
+        return SOURCE_TABLES
+    return {**SOURCE_TABLES, **dict.fromkeys(ZOHO_SOCIAL_TABLES, "zoho_social")}
+
+
 # One engine (connection pool) per distinct URL, shared across factories. The lock
 # keeps concurrent first requests from minting two engines for one URL — routing
 # compares engines by identity, so duplicates would spuriously split same-DB commits.
@@ -49,8 +60,10 @@ class RoutedSession(Session):
     Session behavior. This is what serves live and fixture data side by side while
     each database holds only its own kind of rows."""
 
-    def __init__(self, *args, engines_by_source: dict[str, Engine] | None = None, **kwargs):
+    def __init__(self, *args, engines_by_source: dict[str, Engine] | None = None,
+                 sources_by_table: dict[str, str] | None = None, **kwargs):
         super().__init__(*args, **kwargs)
+        self._sources_by_table = sources_by_table or SOURCE_TABLES
         self._engines_by_source = engines_by_source or {}
 
     def get_bind(self, mapper=None, clause=None, **kw):
@@ -65,7 +78,8 @@ class RoutedSession(Session):
                 tables.update(t.name for t in
                               find_tables(clause, check_columns=True, include_crud=True)
                               if t is not None)
-            sources = {SOURCE_TABLES[t] for t in tables if t in SOURCE_TABLES}
+            by_table = self._sources_by_table
+            sources = {by_table[t] for t in tables if t in by_table}
             if len(sources) == 1:
                 engine = self._engines_by_source.get(sources.pop())
                 if engine is not None:
@@ -89,4 +103,5 @@ def make_session_factory(engine=None, settings: Settings | None = None):
     default = make_engine(settings)
     routed = {source: eng for source in KNOWN_SOURCES
               if (eng := _engine_for_url(settings.database_url_for(source))) is not default}
-    return sessionmaker(class_=RoutedSession, bind=default, engines_by_source=routed)
+    return sessionmaker(class_=RoutedSession, bind=default, engines_by_source=routed,
+                        sources_by_table=table_sources(settings))

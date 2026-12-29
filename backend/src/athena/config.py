@@ -1,6 +1,9 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-KNOWN_SOURCES = ("meta", "google_reviews", "google_ads", "zoho", "google_places")
+KNOWN_SOURCES = ("meta", "google_reviews", "google_ads", "zoho", "google_places",
+                 "zoho_social")
 _KNOWN_SOURCES = set(KNOWN_SOURCES)
 
 # Sources authenticating with a Google OAuth refresh token, each resolved separately by
@@ -41,6 +44,11 @@ class Settings(BaseSettings):
     google_ads_source_mode: str = ""
     zoho_source_mode: str = ""
     google_places_source_mode: str = ""
+    zoho_social_source_mode: str = ""
+
+    # Who supplies UrbanSpace's own posts, comments and Google reviews: Meta and Google
+    # Business Profile ("meta"), or Zoho Social. Competitor data always comes from Meta/Places.
+    social_provider: Literal["meta", "zoho_social"] = "meta"
 
     # feature flags
     competitor_live_access_enabled: bool = False

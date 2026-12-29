@@ -16,6 +16,8 @@ x-app-env: &app_env
   - GOOGLE_ADS_SOURCE_MODE=
   - GOOGLE_PLACES_SOURCE_MODE=
   - ZOHO_SOURCE_MODE=
+  - ZOHO_SOCIAL_SOURCE_MODE=
+  - SOCIAL_PROVIDER=
   # Feature flags
   - COMPETITOR_LIVE_ACCESS_ENABLED=
   # AI: text (Anthropic Claude)

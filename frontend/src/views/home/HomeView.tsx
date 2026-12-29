@@ -68,7 +68,7 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
         <div className="card">
           <div className="card-hdr-row">
             <div className="card-ico" style={{ background: "var(--ora-l)", color: "var(--ora)" }}><Ico k="eye" /></div>
-            <div><div className="card-title">KPI <StatusBadge kind="data" source="meta" /></div><div className="card-sub">Performance metrics for this week</div></div>
+            <div><div className="card-title">KPI <StatusBadge kind="data" source="own_posts" /></div><div className="card-sub">Performance metrics for this week</div></div>
           </div>
           <AsyncSection q={kpi}>
             {(k) => (
