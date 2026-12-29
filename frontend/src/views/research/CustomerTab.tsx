@@ -47,7 +47,7 @@ export function CustomerTab({ onGenerate }: { onGenerate: (title: string, contex
           <div className="ct-title-row">
             <span className="ct-title-ico" style={{ color: "#fff" }}><Ico k="service" /></span>
             <div>
-              <div className="ct-title" style={{ color: "#fff" }}>Service Analysis <StatusBadge kind="ai" light /></div>
+              <div className="ct-title" style={{ color: "#fff" }}>Service Analysis {ins?.has_data !== false && <StatusBadge kind="ai" light />}</div>
               <div className="ct-sub" style={{ color: "#FFE9C2", marginBottom: 0 }}>Top services requested, ranked by demand</div>
             </div>
           </div>
@@ -60,10 +60,11 @@ export function CustomerTab({ onGenerate }: { onGenerate: (title: string, contex
       </div>
       {ins && (
         <>
-          <AiCard title="AI Insights & Patterns" sub="Recurring themes found in customer chats" tag="AI PATTERNS">
+          <AiCard title="AI Insights & Patterns" sub="Recurring themes found in customer chats" tag="AI PATTERNS"
+            ai={ins.has_data !== false}>
             <div className="insight-row" style={{ borderTop: "1px solid #F6E3DD" }}>
               <div style={{ flex: 1 }}>
-                <div className="insight-title">Summary</div>
+                <div className="insight-title">{ins.has_data === false ? "No data yet" : "Summary"}</div>
                 <div className="insight-body">{ins.insights.summary}</div>
               </div>
             </div>

@@ -32,6 +32,8 @@ def test_suggest_titles_uses_db_prompt(session):
 def test_competitor_research_uses_db_prompt(session):
     agent = session.query(AgentDefinition).filter_by(key="competitor_analyst").one()
     agent.system_prompt = "CUSTOM COMPETITOR PROMPT"
+    session.add(CompetitorPost(source_id="c1", window_date=datetime.now(timezone.utc),
+                               competitor="BoxCo", text="promo"))
     session.commit()
     llm = RecordingLLM()
     research.research_competitor(session, llm)

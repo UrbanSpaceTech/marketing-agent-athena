@@ -11,12 +11,15 @@ export function SuggestedPosts({ title, sub, titles, subLabel, onGenerate, onRef
   onGenerate: (title: string) => void; onRefresh?: () => void;
 }) {
   return (
-    <AiCard title={title} sub={sub} tag="AI SUGGESTED POSTS"
+    <AiCard title={title} sub={sub} tag="AI SUGGESTED POSTS" ai={titles.length > 0}
       action={onRefresh
         ? <button className="btn btn-white btn-sm" onClick={onRefresh} aria-label="Refresh">
             <Ico k="refresh" />
           </button>
         : undefined}>
+      {titles.length === 0 && (
+        <div className="empty-note">No data yet — post ideas appear once there is something to base them on.</div>
+      )}
       {titles.map((t, i) => (
         <div className="sugg-row" key={i}>
           <div className="sugg-num">{i + 1}</div>

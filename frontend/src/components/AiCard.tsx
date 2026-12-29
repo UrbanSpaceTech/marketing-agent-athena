@@ -4,11 +4,12 @@ import { StatusBadge } from "./StatusBadge";
 import { TagPill } from "./TagPill";
 
 /** Ports the prototype's `.ai-card` header pattern — see docs/draft/urbanspace_dashboard.html lines 674-681.
- *  Every AiCard is AI-generated content, so the header always carries the AI mode badge.
+ *  The header carries the AI mode badge; `ai={false}` drops it when there was no data to
+ *  send to the model.
  *  `action` renders right of the tag (e.g. a refresh button). */
-export function AiCard({ title, sub, tag, style, action, children }: {
+export function AiCard({ title, sub, tag, style, action, ai = true, children }: {
   title: string; sub?: string; tag?: string; style?: CSSProperties;
-  action?: ReactNode; children: ReactNode;
+  action?: ReactNode; ai?: boolean; children: ReactNode;
 }) {
   return (
     <div className="ai-card" style={style}>
@@ -16,7 +17,7 @@ export function AiCard({ title, sub, tag, style, action, children }: {
         <div className="ai-card-title-row">
           <div className="ai-star-ico"><Ico k="sparkle" /></div>
           <div className="card-title" style={{ fontSize: 17 }}>{title}</div>
-          <StatusBadge kind="ai" />
+          {ai && <StatusBadge kind="ai" />}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {tag && <TagPill red>{tag}</TagPill>}

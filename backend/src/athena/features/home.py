@@ -45,6 +45,7 @@ class EngagementState(TypedDict):
     reference: Any
     top_post: dict | None
     insights: CommentInsights | None
+    has_comments: bool
 
 
 def _top_post(session: Session, reference: datetime) -> dict | None:
@@ -75,12 +76,13 @@ def build_engagement_graph(session: Session, llm: LLMClient):
     def comment_insights_node(state: EngagementState) -> dict:
         comments = _window_comments(session, state["reference"])
         if not comments:
-            return {"insights": CommentInsights(summary="No comments this week.")}
+            return {"insights": CommentInsights(summary="No comments this week."),
+                    "has_comments": False}
         user = "Comments:\n" + "\n".join(f"- {c}" for c in comments)
         insights = llm.structured(
             system=resolve_agent_prompt(session, "comment_insights"),
             user=user, schema=CommentInsights)
-        return {"insights": insights}
+        return {"insights": insights, "has_comments": True}
 
     g = StateGraph(EngagementState)
     g.add_node("top_post", top_post_node)

@@ -95,7 +95,9 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
             <div className="ai-card-title-row">
               <div className="ai-star-ico"><Ico k="sparkle" /></div>
               <div>
-                <div className="card-title">AI Weekly Summary <StatusBadge kind="ai" /></div>
+                <div className="card-title">
+                  AI Weekly Summary {engagement.data?.has_data !== false && <StatusBadge kind="ai" />}
+                </div>
                 <div className="card-sub">Auto-generated from this week's performance data</div>
               </div>
             </div>
@@ -117,8 +119,11 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
                       sub={<>{body}{tags && <><br /><br />{tags}</>}</>} />
                   );
                 })()}
-                <NotifRow color="ora" tag="AI SUMMARY" title={e.insights.summary}
-                  sub={`Sentiment: ${e.insights.sentiment}`} />
+                {e.has_data === false
+                  ? <NotifRow color="ora" tag="NO DATA" title={e.insights.summary}
+                      sub="The AI summary appears once posts get comments." />
+                  : <NotifRow color="ora" tag="AI SUMMARY" title={e.insights.summary}
+                      sub={`Sentiment: ${e.insights.sentiment}`} />}
                 {e.insights.recurring_feedback.map((f, i) => (
                   <NotifRow key={i} color="ora" tag="RECURRING FEEDBACK" title={f}
                     sub="Mentioned repeatedly in this week's comments." />

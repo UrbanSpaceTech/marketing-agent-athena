@@ -131,6 +131,7 @@ class CommentInsightsOut(BaseModel):
 class EngagementSummaryOut(BaseModel):
     top_post: TopPostOut | None
     insights: CommentInsightsOut
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class KeywordOut(BaseModel):
@@ -148,6 +149,7 @@ class TrendsOut(BaseModel):
     keywords: list[KeywordOut]
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class TitleSuggestionOut(BaseModel):
@@ -171,6 +173,7 @@ class CustomerInsightsResponse(BaseModel):
     insights: CustomerInsightsOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class SocialReviewOut(BaseModel):
@@ -183,6 +186,7 @@ class SocialResponse(BaseModel):
     insights: SocialReviewOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class CompetitorRecommendationOut(BaseModel):
@@ -203,6 +207,7 @@ class CompetitorResponse(BaseModel):
     insights: CompetitorOut
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class GeneratePostIn(BaseModel):
@@ -262,6 +267,7 @@ class RecommendationsOut(BaseModel):
     titles: list[TitleSuggestionOut]
     prefill_prompt: str
     rationale: str
+    has_data: bool = True           # False: nothing to analyse, Claude was not asked
 
 
 class CompetitorIn(BaseModel):

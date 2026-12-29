@@ -130,10 +130,11 @@ export function SocialTab({ onGenerate }: { onGenerate: (title: string, context:
       <AsyncSection q={social}>
         {(s) => (
           <>
-            <AiCard title="AI Insights & Patterns" sub="Recurring themes in comments and reviews" tag="AI PATTERNS">
+            <AiCard title="AI Insights & Patterns" sub="Recurring themes in comments and reviews" tag="AI PATTERNS"
+              ai={s.has_data !== false}>
               <div className="insight-row" style={{ borderTop: "1px solid #F6E3DD" }}>
                 <div style={{ flex: 1 }}>
-                  <div className="insight-title">Review summary</div>
+                  <div className="insight-title">{s.has_data === false ? "No data yet" : "Review summary"}</div>
                   <ul className="insight-list">
                     {s.insights.review_summary.split(/(?<=[.!?])\s+/).filter(Boolean).map((point, i) => (
                       <li key={i}>{point}</li>

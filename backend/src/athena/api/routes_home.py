@@ -24,4 +24,5 @@ def weekly_engagement_endpoint(session: Session = Depends(get_session), llm=Depe
     """Top-performing post this week plus an AI reading of comment themes, sentiment, and feedback."""
     graph = build_engagement_graph(session, llm)
     out = graph.invoke({"reference": datetime.now(timezone.utc), "top_post": None, "insights": None})
-    return {"top_post": out["top_post"], "insights": out["insights"]}
+    return {"top_post": out["top_post"], "insights": out["insights"],
+            "has_data": out["has_comments"]}

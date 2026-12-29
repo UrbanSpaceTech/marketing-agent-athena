@@ -74,6 +74,9 @@ def test_stream_endpoints_documented():
 
 
 def test_recommendations_stream_failure_emits_error_event(session):
+    session.add(KeywordVolume(source_id="k1", window_date=NOW, keyword="self storage",
+                              weekly_search_volume=100))   # no data would mean no AI call
+    session.commit()
     app = create_app()
     app.dependency_overrides[deps.get_session] = lambda: session
     # Empty FakeLLM -> a threaded analyst node's structured() call raises KeyError,
