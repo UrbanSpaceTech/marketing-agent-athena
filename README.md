@@ -77,7 +77,8 @@ Everything is env-driven via `backend/.env` — see `backend/.env.example` (grou
 | `DATABASE_URL` | Postgres URL for LIVE data; `DB_AUTO_CREATE=true` (default) creates the DB if missing and migrates to head on startup |
 | `FIXTURE_DATABASE_URL` | Separate Postgres URL holding all fixture rows. Served for every source in `SOURCE_MODE=fixture`, and for fixture-pinned sources in live mode (per-source routing), so fixture rows never share tables with live data (empty → single-DB fallback into `DATABASE_URL`) |
 | `SOURCE_MODE` + `META_`/`GOOGLE_REVIEWS_`/`GOOGLE_ADS_`/`ZOHO_SOURCE_MODE` | `fixture` \| `live` per data source (per-source overrides win in live mode; fixture mode forces every source to fixture) |
-| `SOCIAL_PROVIDER` + `ZOHO_SOCIAL_SOURCE_MODE` | `meta` (default) \| `zoho_social`: who supplies own posts, comments and Google reviews. Zoho Social has sample data only so far; live fetch is not built |
+| `SOCIAL_PROVIDER` + `ZOHO_SOCIAL_SOURCE_MODE` | `meta` (default) \| `zoho_social`: who supplies own posts, comments and Google reviews |
+| `ZOHO_MCP_URL` | Zoho Social live only: the MCP server URL from mcp.zoho.com (it holds a secret key). Sign in once with `uv run python scripts/zoho_mcp_probe.py`. Returns the 20 most recently updated Google reviews per fetch; LinkedIn has no views or comment text |
 | `LLM_MODE` + `CLAUDE_API_KEY` | `fake` \| `live` text AI (Claude, default model `claude-sonnet-5`) |
 | `IMAGE_MODE` + `GEMINI_API_KEY` | `fake` \| `live` image AI (Gemini) |
 | `CANVA_MODE` + Canva tokens | `fake` \| `live` Canva Connect handoff |

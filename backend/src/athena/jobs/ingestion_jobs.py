@@ -96,9 +96,12 @@ def ingest_zoho_social(session_factory, settings: Settings) -> dict:
         reviews = upsert_rows(session, GoogleReview, adapter.normalize_reviews(raw),
                               ("source_id",))
         session.commit()
+        if adapter.failed:
+            log.warning("zoho social ingest incomplete", extra={"missing": adapter.failed})
         return {"posts": IngestResult("zoho_social", *posts),
                 "comments": IngestResult("zoho_social", *comments),
-                "reviews": IngestResult("zoho_social", *reviews)}
+                "reviews": IngestResult("zoho_social", *reviews),
+                "failed": adapter.failed}
     finally:
         session.close()
 

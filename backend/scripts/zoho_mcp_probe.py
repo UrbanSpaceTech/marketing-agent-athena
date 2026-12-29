@@ -1,8 +1,8 @@
 #!/usr/bin/env python
-"""List, and optionally call, the tools on the Zoho Social MCP server.
+"""Sign in to the Zoho Social MCP server, and list or call its tools.
 
-For exploring before an adapter is written: it shows which read tools the server offers, what
-arguments they take and what they return.
+Run it once to sign in before using Zoho Social live, and again if the app says the sign-in
+has expired. It also shows which tools the server offers and what they return.
 
 SETUP
 =====
@@ -19,10 +19,10 @@ folder to sign out.
 
 USAGE (from backend/)
 =====================
-    uv run --with fastmcp python scripts/zoho_mcp_probe.py
+    uv run python scripts/zoho_mcp_probe.py
         List the tools and the arguments each one accepts.
 
-    uv run --with fastmcp python scripts/zoho_mcp_probe.py --call TOOL --args-file args.json
+    uv run python scripts/zoho_mcp_probe.py --call TOOL --args-file args.json
         Call one tool. The arguments go in a JSON file because PowerShell mangles inline JSON.
         This calls whatever tool you name, including one that publishes if you added it.
 """
@@ -30,61 +30,17 @@ USAGE (from backend/)
 import argparse
 import asyncio
 import json
-import logging
 import sys
 from pathlib import Path
-from urllib.parse import parse_qsl, urlsplit
 
+from athena.adapters.zoho_mcp import describe, quiet_libraries, redact, saved_signin
 from athena.config import Settings
-
-TOKEN_DIR = Path.home() / ".athena" / "zoho_mcp_oauth"
-# Fixed, so the redirect address registered on the first sign-in stays valid on later runs.
-CALLBACK_PORT = 8917
-
-
-def redact(text: str, url: str) -> str:
-    """Remove the server URL, and the key inside it, from anything about to be printed."""
-    parts = urlsplit(url)
-    secrets = {url, parts.query}
-    secrets.update(value for _, value in parse_qsl(parts.query))
-    # The key may sit in the path instead; long segments are treated as secret.
-    secrets.update(segment for segment in parts.path.split("/") if len(segment) >= 16)
-    for secret in sorted(filter(None, secrets), key=len, reverse=True):
-        text = text.replace(secret, "<redacted>")
-    return text
-
-
-def describe(exc: BaseException) -> str:
-    """Name an error, unwrapping the exception groups async transports raise."""
-    nested = getattr(exc, "exceptions", None)
-    if nested:
-        return "; ".join(describe(e) for e in nested)
-    return f"{type(exc).__name__}: {exc}"
-
-
-def saved_signin():
-    """OAuth that keeps its tokens on disk; FastMCP's default forgets them on exit."""
-    from fastmcp.client.auth import OAuth
-    from key_value.aio.stores.filetree import (FileTreeStore,
-                                               FileTreeV1CollectionSanitizationStrategy,
-                                               FileTreeV1KeySanitizationStrategy)
-
-    TOKEN_DIR.mkdir(parents=True, exist_ok=True)
-    # The store's keys are URLs, which are not legal file names without sanitizing.
-    store = FileTreeStore(
-        data_directory=TOKEN_DIR,
-        key_sanitization_strategy=FileTreeV1KeySanitizationStrategy(TOKEN_DIR),
-        collection_sanitization_strategy=FileTreeV1CollectionSanitizationStrategy(TOKEN_DIR))
-    return OAuth(token_storage=store, callback_port=CALLBACK_PORT)
-
 
 async def probe(url: str, tool: str, arguments: dict) -> int:
     from fastmcp import Client
 
-    # FastMCP logs the sign-in address at INFO, and it carries the server URL with its key.
-    logging.getLogger("fastmcp").setLevel(logging.WARNING)
-
-    async with Client(url, auth=saved_signin()) as client:
+    quiet_libraries()
+    async with Client(url, auth=saved_signin(interactive=True)) as client:
         if not tool:
             tools = await client.list_tools()
             print(f"{len(tools)} tool(s)\n")
