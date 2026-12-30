@@ -6,7 +6,7 @@ from athena.db.seed_data import AGENTS, SKILLS
 EXPECTED_AGENT_KEYS = {"caption_writer", "image_prompt_designer", "title_suggester",
                        "customer_insights", "social_review_analyst", "competitor_analyst",
                        "comment_insights", "aggregator_synthesis",
-                       "home_summary", "competitor_summary"}
+                       "home_summary", "competitor_summary", "chat_summary"}
 
 
 def test_seed_populates_empty_tables(session):

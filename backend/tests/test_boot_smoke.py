@@ -51,7 +51,7 @@ def test_boot_smoke(pg_url, monkeypatch):
 
             agents = client.get("/config/agents")
             assert agents.status_code == 200
-            assert agents.json()["count"] == 10
+            assert agents.json()["count"] == 11
 
             competitors = client.get("/config/competitors")
             assert competitors.status_code == 200

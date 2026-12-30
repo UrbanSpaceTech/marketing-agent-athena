@@ -68,3 +68,18 @@ class AggregatedRecommendations(BaseModel):
         description="Exactly 5 cross-source post titles, each with its own confidence score")
     prefill_prompt: str = Field(default="", description="A prompt to pre-fill the Generate tab")
     rationale: str = Field(default="", description="Why these recommendations, across sources")
+
+
+class ChatTheme(BaseModel):
+    text: str = Field(description="The question as a customer would ask it, or the thing wanted, "
+                                  "in a few words")
+    chats: list[int] = Field(default_factory=list,
+                             description="The numbers of every chat where this came up")
+
+
+class ChatInsights(BaseModel):
+    headline: str = Field(description="One plain sentence on what customers mainly want")
+    questions: list[ChatTheme] = Field(default_factory=list,
+                                       description="Up to six questions asked most")
+    looking_for: list[ChatTheme] = Field(default_factory=list,
+                                         description="Up to six things customers are looking for")

@@ -507,6 +507,7 @@ class ChatList(BaseModel):
     message: str = ""
     items: list[ChatRow] = []
     total: int = 0
+    partial: bool = False   # Zoho would not hand over the older conversations
 
 
 class ChatMessage(BaseModel):

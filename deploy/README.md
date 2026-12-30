@@ -40,8 +40,10 @@ Open `docker-compose.yml` and fill values in the `x-app-env: &app_env` block (on
     - /opt/athena/seo-google.json:/run/secrets/seo-google.json:ro
   ```
   Then `SEO_GOOGLE_KEY_FILE=/run/secrets/seo-google.json`, `GSC_SITE_URL`, `GA4_PROPERTY_ID` and `SEO_SOURCE_MODE=live`. The target keywords start empty: add them on the page.
-- **Customer Chats tab** *(optional)* — shows the WhatsApp chats the Sales agent collects.
-  Run [`sales_chats_readonly.sql`](sales_chats_readonly.sql) once on the `sales` database, then
+- **Customer Chats tab** *(optional)* — shows WhatsApp chats the Sales agent collects, and
+  Instagram and Facebook messages. Those two need no setting beyond Zoho Social being set up
+  (`SOCIAL_PROVIDER=zoho_social`); Zoho hands over only the most recent Instagram conversations.
+  For WhatsApp, run [`sales_chats_readonly.sql`](sales_chats_readonly.sql) once on the `sales` database, then
   set the password at the prompt (it is not saved in the shell history):
   ```bash
   docker exec -i postgres sh -c 'psql -U "${POSTGRES_USER:-postgres}" -d sales -v ON_ERROR_STOP=1' < sales_chats_readonly.sql

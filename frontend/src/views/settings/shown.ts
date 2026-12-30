@@ -3,7 +3,7 @@ import type { AgentDef, ListResponse, SkillDef } from "../../types";
 
 /** The agents and skills Settings lists. The rest belong to features that are not on any
  *  screen; they stay in the database, so showing one again is just a change here. */
-const AGENTS = ["home_summary", "competitor_summary"];
+const AGENTS = ["home_summary", "competitor_summary", "chat_summary"];
 /** Built-in skills that none of those agents use. One you attach shows up again. */
 const UNUSED_SKILLS = ["tone-of-voice", "content-rules", "visual-style"];
 
