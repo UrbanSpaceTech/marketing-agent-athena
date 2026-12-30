@@ -4,6 +4,7 @@ import type {
   GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, ChannelStatRow, DailyReachRow, KeywordVolumeRow,
   ListResponse, Modes, OwnPostRow, PostCommentRow, Questions, Recommendations, SkillDef,
   SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow, ReviewTotals, Summary, SummaryKey,
+  SeoReport,
 } from "../types";
 import { streamNdjson } from "./stream";
 
@@ -49,6 +50,11 @@ export const api = {
   /** Reading is free; only makeSummary calls Claude. */
   summary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`),
   makeSummary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`, { method: "POST" }),
+
+  seoReport: (range: { days: string } | { start: string; end: string }) =>
+    request<SeoReport>(`/seo/report?${new URLSearchParams(range)}`),
+  saveSeoKeywords: (keywords: string[]) =>
+    request<{ keywords: string[] }>("/seo/keywords", { method: "PUT", body: JSON.stringify({ keywords }) }),
 
   internetTrends: () => request<Trends>("/research/internet-trends"),
   customerQuestions: () => request<Questions>("/research/customer-questions"),

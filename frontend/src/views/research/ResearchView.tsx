@@ -4,12 +4,13 @@ import { PageHeader } from "../../components/PageHeader";
 import { SegTabs } from "../../components/SegTabs";
 import { cacheDeletePrefix } from "../../lib/cache";
 import { CACHE_KEYS } from "../../lib/cacheKeys";
+import { SeoTab } from "../seo/SeoTab";
 import { CompetitorTab } from "./CompetitorTab";
 
-export type TopicId = "tr" | "zo" | "cp";
+export type TopicId = "seo" | "zo" | "cp";
 
 const TOPICS: Array<{ id: TopicId; label: string }> = [
-  { id: "tr", label: "Internet Trends" },
+  { id: "seo", label: "SEO" },
   { id: "zo", label: "Customer Chats" },
   { id: "cp", label: "Competitor Analysis" },
 ];
@@ -26,13 +27,12 @@ function ComingSoon({ icon, title, text }: { icon: IcoKey; title: string; text: 
 }
 
 export function ResearchView() {
-  // Opens on the one tab that has something in it so far.
   const [active, setActive] = useState<TopicId>("cp");
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <div className="pgwrap">
-      <PageHeader title="Research" sub="Search trends, customer chats and what competitors are doing.">
+      <PageHeader title="Research" sub="SEO, customer chats and what competitors are doing.">
         {active === "cp" && (
           <button type="button" className="btn btn-white"
             onClick={() => { cacheDeletePrefix(CACHE_KEYS.competitor); setRefreshKey((k) => k + 1); }}>
@@ -41,10 +41,7 @@ export function ResearchView() {
         )}
       </PageHeader>
       <SegTabs label="Research topic" options={TOPICS} value={active} onChange={setActive} />
-      {active === "tr" && (
-        <ComingSoon icon="trend" title="Internet trends are not connected yet"
-          text="Search trends will show here once Nazrin's work is connected." />
-      )}
+      {active === "seo" && <SeoTab />}
       {active === "zo" && (
         <ComingSoon icon="chat" title="Customer chats are under review"
           text="Nothing is shown here until the review is done." />

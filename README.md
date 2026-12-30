@@ -23,7 +23,7 @@ Python + FastAPI + LangGraph + Postgres; React + TypeScript dashboard.
 The dashboard has four views:
 
 - **Home** — weekly KPI tiles (views, likes, interactions, posts) and an AI Weekly Summary that flags your top-performing post and surfaces themes from this week's post comments.
-- **Research** — pick your data sources, then four tabs: **Internet Trends** (keyword search volumes), **Customer Chats** (questions customers ask + AI insights from Zoho chats), **Social Media** (post performance, comments, Google reviews), and **Competitor Analysis** (tracked competitors' activity + AI strategy). Every AI section offers suggested post titles you can send to Generate with one click.
+- **Research** — pick your data sources, then four tabs: **SEO** (how the website does in Google search, target keywords, visitors and contact clicks, from Search Console and Google Analytics), **Customer Chats** (questions customers ask + AI insights from Zoho chats), **Social Media** (post performance, comments, Google reviews), and **Competitor Analysis** (tracked competitors' activity + AI strategy). Every AI section offers suggested post titles you can send to Generate with one click.
 - **Generate** — brief the AI (platform, tone, length, audience, visual style) and get 3 post options with captions and images; download as PNG, save to drafts, or open in Canva. AI Recommendations synthesize all research sources into ready-to-use ideas.
 - **Settings** — manage tracked competitors, keywords, and the AI agents' prompts.
 
@@ -79,6 +79,7 @@ Everything is env-driven via `backend/.env` — see `backend/.env.example` (grou
 | `SOURCE_MODE` + `META_`/`GOOGLE_REVIEWS_`/`GOOGLE_ADS_`/`ZOHO_SOURCE_MODE` | `fixture` \| `live` per data source (per-source overrides win in live mode; fixture mode forces every source to fixture) |
 | `SOCIAL_PROVIDER` + `ZOHO_SOCIAL_SOURCE_MODE` | `meta` (default) \| `zoho_social`: who supplies own posts, comments and Google reviews |
 | `ZOHO_MCP_URL` | Zoho Social live only: the MCP server URL from mcp.zoho.com (it holds a secret key). Sign in once with `uv run python scripts/zoho_mcp_probe.py`. Returns the 20 most recently updated Google reviews per fetch; LinkedIn has no views or comment text |
+| `SEO_SOURCE_MODE` + `SEO_GOOGLE_KEY_FILE`, `GSC_SITE_URL`, `GA4_PROPERTY_ID` | SEO tab: read-only Google service account. Nothing is ingested; figures are read from Google when the tab opens and kept for ten minutes. In live mode a source with no setting says "not connected" |
 | `LLM_MODE` + `CLAUDE_API_KEY` | `fake` \| `live` text AI (Claude, default model `claude-sonnet-5`) |
 | `LLM_PROVIDER` + `OPENROUTER_API_KEY` | `anthropic` (default) \| `openrouter`: which route serves the live Claude calls |
 | `DAILY_TOKEN_LIMIT` | Daily token budget for all AI features (default 1,000,000) |
@@ -169,6 +170,8 @@ To switch back, set `LLM_PROVIDER=anthropic` (with `CLAUDE_API_KEY`).
 ## Research API (tag: research)
 | Method | Path | Description |
 |---|---|---|
+| GET | /seo/report | Google search and website figures for the last 7, 28 or 90 `days`, or any `start` and `end` in the last 16 months |
+| PUT | /seo/keywords | Replace the SEO tab's list of target keywords |
 | GET | /research/internet-trends | Top self-storage search keywords by weekly search volume, plus 5 AI-suggested post titles |
 | GET | /research/customer-questions | Raw customer questions extracted from Zoho chat transcripts (regex-based, no AI) |
 | GET | /research/customer-insights | AI summary of the past month's customer chats — top requested services, features, and promotions — plus 5 AI-suggested post titles |

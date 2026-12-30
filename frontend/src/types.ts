@@ -85,9 +85,37 @@ export interface GenRequest { title: string; context: string; }
 
 export interface Modes {
   sources: { meta: string; google_reviews: string; google_ads: string; zoho: string; google_places: string;
-    zoho_social?: string };
+    zoho_social?: string; seo?: string };
   /** Who supplies own posts, comments and Google reviews. */
   social_provider?: "meta" | "zoho_social";
   ai: { llm: string; image: string; canva: string };
 }
+
+/** SEO tab. Dates are plain days, such as "2026-12-24". */
+export interface SeoPeriod {
+  start: string; end: string; prev_start: string; prev_end: string;
+  /** False when the period before is older than Google keeps. */
+  compare: boolean;
+  /** First and last day that can be chosen. */
+  earliest: string; latest: string;
+}
+export interface SeoFigures { clicks: number; impressions: number; ctr: number; position: number }
+export interface SeoRow extends SeoFigures { key: string; prev_position: number | null }
+export interface SeoKeywordRow {
+  key: string; clicks: number; impressions: number; position: number | null; prev_position: number | null;
+}
+export interface SeoDay { date: string; value: number }
+export interface SeoSearch {
+  totals: SeoFigures; prev: SeoFigures; daily: SeoDay[]; queries: SeoRow[]; pages: SeoRow[];
+  near_page_one: SeoRow[]; devices: SeoRow[]; keywords: SeoKeywordRow[];
+}
+export interface SeoVisitTotals { visitors: number; contact_clicks: number }
+export interface SeoVisits {
+  totals: SeoVisitTotals; prev: SeoVisitTotals; daily: SeoDay[];
+  channels: Array<SeoVisitTotals & { name: string }>;
+  contacts: Array<{ name: string; clicks: number; prev_clicks: number }>;
+}
+export interface SeoSource<T> { status: "live" | "fixture" | "off" | "error"; data: T | null; message: string }
+export interface SeoReport { period: SeoPeriod; search: SeoSource<SeoSearch>; visits: SeoSource<SeoVisits> }
+
 export interface StreamProgress { step: number; total: number; label: string }

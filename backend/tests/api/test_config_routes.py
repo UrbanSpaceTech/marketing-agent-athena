@@ -121,14 +121,14 @@ def test_modes_endpoint_reflects_settings():
     app.dependency_overrides[deps.get_settings] = lambda: Settings(
         _env_file=None, db_auto_create=False, source_mode="live", meta_source_mode="fixture",
         google_reviews_source_mode="", google_ads_source_mode="", zoho_source_mode="",
-        google_places_source_mode="", zoho_social_source_mode="",
+        google_places_source_mode="", zoho_social_source_mode="", seo_source_mode="",
         llm_mode="live", image_mode="fake", canva_mode="live")
     body = TestClient(app).get("/config/modes").json()
     # Exact equality also proves no extra (secret-bearing) fields leak into the payload.
     assert body == {
         "sources": {"meta": "fixture", "google_reviews": "live",
                     "google_ads": "live", "zoho": "live", "google_places": "live",
-                    "zoho_social": "live"},
+                    "zoho_social": "live", "seo": "live"},
         "social_provider": "meta",
         "ai": {"llm": "live", "image": "fake", "canva": "live"},
     }
@@ -146,7 +146,7 @@ def test_modes_endpoint_fixture_mode_reports_all_fixture():
     assert body == {
         "sources": {"meta": "fixture", "google_reviews": "fixture",
                     "google_ads": "fixture", "zoho": "fixture", "google_places": "fixture",
-                    "zoho_social": "fixture"},
+                    "zoho_social": "fixture", "seo": "fixture"},
         "social_provider": "meta",
         "ai": {"llm": "fake", "image": "fake", "canva": "fake"},
     }
