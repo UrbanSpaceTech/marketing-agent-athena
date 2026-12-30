@@ -204,6 +204,12 @@ class ReviewTotal(Base):
     total_count: Mapped[int] = mapped_column(Integer)
 
 
+class SeoKeyword(Base):
+    """A search the SEO tab tracks. Separate from TrackedKeyword, which Google Ads uses."""
+    __tablename__ = "seo_keywords"
+    keyword: Mapped[str] = mapped_column(String(100), primary_key=True)
+
+
 class AiSummary(Base):
     """The last summary made for each button, shown to everyone until it is made again."""
     __tablename__ = "ai_summaries"

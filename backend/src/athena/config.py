@@ -4,7 +4,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 KNOWN_SOURCES = ("meta", "google_reviews", "google_ads", "zoho", "google_places",
-                 "zoho_social")
+                 "zoho_social", "seo")
 _KNOWN_SOURCES = set(KNOWN_SOURCES)
 
 # Sources authenticating with a Google OAuth refresh token, each resolved separately by
@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     zoho_source_mode: str = ""
     google_places_source_mode: str = ""
     zoho_social_source_mode: str = ""
+    seo_source_mode: str = ""
 
     # Who supplies UrbanSpace's own posts, comments and Google reviews: Meta and Google
     # Business Profile ("meta"), or Zoho Social. Competitor data always comes from Meta/Places.
@@ -87,6 +88,12 @@ class Settings(BaseSettings):
 
     # Google Places API (New) — competitor reviews; API-key auth (not OAuth)
     google_places_api_key: str = ""
+
+    # SEO tab: Search Console and Analytics, read through a service account. Only the path of
+    # its key file goes here; the file itself stays out of the repo and the image.
+    seo_google_key_file: str = ""
+    gsc_site_url: str = ""                          # sc-domain:example.com or https://...
+    ga4_property_id: str = ""                       # numbers only, not the G-XXXX tag
 
     # AI: text (Anthropic Claude)
     claude_api_key: str = ""

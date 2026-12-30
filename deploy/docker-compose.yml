@@ -17,6 +17,7 @@ x-app-env: &app_env
   - GOOGLE_PLACES_SOURCE_MODE=
   - ZOHO_SOURCE_MODE=
   - ZOHO_SOCIAL_SOURCE_MODE=
+  - SEO_SOURCE_MODE=
   - SOCIAL_PROVIDER=
   # Feature flags
   - COMPETITOR_LIVE_ACCESS_ENABLED=
@@ -55,6 +56,11 @@ x-app-env: &app_env
   - GADS_LOGIN_CUSTOMER_ID=
   - GADS_CUSTOMER_ID=
   - GOOGLE_PLACES_API_KEY=
+  # SEO tab (Search Console + Analytics). The path inside the container, such as
+  # /run/secrets/seo-google.json; see deploy/README.md for mounting the file.
+  - SEO_GOOGLE_KEY_FILE=
+  - GSC_SITE_URL=
+  - GA4_PROPERTY_ID=
   # Zoho CRM
   - ZOHO_CLIENT_ID=
   - ZOHO_CLIENT_SECRET=

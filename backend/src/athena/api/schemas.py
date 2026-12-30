@@ -390,6 +390,7 @@ class SourceModesOut(BaseModel):
     zoho: str
     google_places: str
     zoho_social: str
+    seo: str
 
 
 class AiModesOut(BaseModel):
@@ -402,3 +403,90 @@ class ModesOut(BaseModel):
     sources: SourceModesOut
     ai: AiModesOut
     social_provider: str
+
+
+# --- SEO tab ---
+
+class SeoKeywords(BaseModel):
+    keywords: list[str]
+
+
+class SeoPeriodOut(BaseModel):
+    start: date
+    end: date
+    prev_start: date
+    prev_end: date
+    compare: bool       # False when the period before is older than Google keeps
+    earliest: date
+    latest: date
+
+
+class SeoFigures(BaseModel):
+    clicks: int
+    impressions: int
+    ctr: float
+    position: float
+
+
+class SeoRow(SeoFigures):
+    key: str
+    prev_position: float | None
+
+
+class SeoKeywordRow(BaseModel):
+    key: str
+    clicks: int
+    impressions: int
+    position: float | None      # None when Google never showed the site for it
+    prev_position: float | None
+
+
+class SeoDay(BaseModel):
+    date: date
+    value: int
+
+
+class SeoSearch(BaseModel):
+    totals: SeoFigures
+    prev: SeoFigures
+    daily: list[SeoDay]
+    queries: list[SeoRow]
+    pages: list[SeoRow]
+    near_page_one: list[SeoRow]
+    devices: list[SeoRow]
+    keywords: list[SeoKeywordRow]
+
+
+class SeoVisitTotals(BaseModel):
+    visitors: int
+    contact_clicks: int
+
+
+class SeoChannel(SeoVisitTotals):
+    name: str
+
+
+class SeoContact(BaseModel):
+    name: str           # the Analytics event, such as whatsapp_click
+    clicks: int
+    prev_clicks: int
+
+
+class SeoVisits(BaseModel):
+    totals: SeoVisitTotals
+    prev: SeoVisitTotals
+    daily: list[SeoDay]
+    channels: list[SeoChannel]
+    contacts: list[SeoContact]
+
+
+class SeoSource(BaseModel, Generic[T]):
+    status: Literal["live", "fixture", "off", "error"]
+    data: T | None = None
+    message: str = ""
+
+
+class SeoReportOut(BaseModel):
+    period: SeoPeriodOut
+    search: SeoSource[SeoSearch]
+    visits: SeoSource[SeoVisits]

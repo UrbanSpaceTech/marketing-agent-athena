@@ -34,6 +34,12 @@ Open `docker-compose.yml` and fill values in the `x-app-env: &app_env` block (on
 - **Modes** — set `SOURCE_MODE`, `LLM_MODE`, `IMAGE_MODE`, `CANVA_MODE` (and any per-source override) to `live` where you want real APIs; `fixture`/`fake` otherwise.
 - **Secrets** — `CLAUDE_API_KEY` or `OPENROUTER_API_KEY` (see `LLM_PROVIDER`), `GEMINI_API_KEY`, Canva/Meta/Google/Zoho tokens.
 - **`SERVE_FRONTEND`** *(optional)* — default `true`; set `false` to serve the API only (no dashboard at `/`).
+- **SEO tab** *(optional)* — copy the Google service account key file to the server (never into this repo), mount it read-only on `api`, and set its path inside the container:
+  ```yaml
+  volumes:
+    - /opt/athena/seo-google.json:/run/secrets/seo-google.json:ro
+  ```
+  Then `SEO_GOOGLE_KEY_FILE=/run/secrets/seo-google.json`, `GSC_SITE_URL`, `GA4_PROPERTY_ID` and `SEO_SOURCE_MODE=live`. The target keywords start empty: add them on the page.
 - Vars marked `(optional)` have safe built-in defaults; leave blank to use them.
 
 ## 4. Bring it up

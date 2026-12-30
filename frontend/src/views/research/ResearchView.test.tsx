@@ -16,15 +16,19 @@ const renderView = () => {
 
 test("has the three research topics and opens on competitors", () => {
   renderView();
-  for (const name of ["Internet Trends", "Customer Chats", "Competitor Analysis"])
+  for (const name of ["SEO", "Customer Chats", "Competitor Analysis"])
     expect(tab(name)).toBeInTheDocument();
   expect(tab("Competitor Analysis")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("trends and chats are empty placeholders that fetch nothing", async () => {
+test("SEO loads its report", async () => {
   renderView();
-  await userEvent.click(tab("Internet Trends"));
-  expect(screen.getByText(/Nazrin's work is connected/)).toBeInTheDocument();
+  await userEvent.click(tab("SEO"));
+  expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/seo/report?days=28");
+});
+
+test("chats are an empty placeholder that fetches nothing", async () => {
+  renderView();
   const calls = vi.mocked(fetch).mock.calls.length;
   await userEvent.click(tab("Customer Chats"));
   expect(screen.getByText("Customer chats are under review")).toBeInTheDocument();
