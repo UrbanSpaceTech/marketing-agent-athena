@@ -53,6 +53,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from athena.api.routes_seo import router as seo_router
     app.include_router(seo_router)
 
+    from athena.api.routes_chats import router as chats_router
+    app.include_router(chats_router)
+
     from athena.api.routes_generate import router as generate_router
     app.include_router(generate_router)
 

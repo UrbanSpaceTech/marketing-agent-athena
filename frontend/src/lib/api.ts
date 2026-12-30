@@ -4,7 +4,7 @@ import type {
   GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, ChannelStatRow, DailyReachRow, KeywordVolumeRow,
   ListResponse, Modes, OwnPostRow, PostCommentRow, Questions, Recommendations, SkillDef,
   SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow, ReviewTotals, Summary, SummaryKey,
-  SeoReport,
+  SeoReport, ChatList, ChatThread,
 } from "../types";
 import { streamNdjson } from "./stream";
 
@@ -50,6 +50,9 @@ export const api = {
   /** Reading is free; only makeSummary calls Claude. */
   summary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`),
   makeSummary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`, { method: "POST" }),
+
+  chats: (offset: number) => request<ChatList>(`/chats?offset=${offset}`),
+  chat: (id: string) => request<ChatThread>(`/chats/${encodeURIComponent(id)}`),
 
   seoReport: (range: { days: string } | { start: string; end: string }) =>
     request<SeoReport>(`/seo/report?${new URLSearchParams(range)}`),
