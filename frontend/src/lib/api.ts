@@ -4,7 +4,7 @@ import type {
   GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, ChannelStatRow, DailyReachRow, KeywordVolumeRow,
   ListResponse, Modes, OwnPostRow, PostCommentRow, Questions, Recommendations, SkillDef,
   SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow, ReviewTotals, Summary, SummaryKey,
-  SeoReport, ChatList, ChatThread,
+  SeoReport, ChatList, ChatThread, ChatChannel,
 } from "../types";
 import { streamNdjson } from "./stream";
 
@@ -49,10 +49,15 @@ export const api = {
   reviewTotals: () => request<ReviewTotals>("/data/review-totals"),
   /** Reading is free; only makeSummary calls Claude. */
   summary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`),
-  makeSummary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`, { method: "POST" }),
+  makeSummary: <T>(key: SummaryKey, query = "") =>
+    request<Summary<T>>(`/summaries/${key}${query ? `?${query}` : ""}`, { method: "POST" }),
 
-  chats: (offset: number) => request<ChatList>(`/chats?offset=${offset}`),
-  chat: (id: string) => request<ChatThread>(`/chats/${encodeURIComponent(id)}`),
+  chats: (channel: ChatChannel, offset: number, period: string) =>
+    request<ChatList>(`/chats?channel=${channel}&offset=${offset}&${period}`),
+  chat: (channel: ChatChannel, id: string) =>
+    request<ChatThread>(`/chats/${encodeURIComponent(id)}?channel=${channel}`),
+  /** Facebook and Instagram are held for an hour; this makes the next read go to Zoho again. */
+  refreshChats: () => request<void>("/chats/refresh", { method: "POST" }),
 
   seoReport: (range: { days: string } | { start: string; end: string }) =>
     request<SeoReport>(`/seo/report?${new URLSearchParams(range)}`),

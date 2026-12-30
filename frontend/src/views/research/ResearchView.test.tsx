@@ -32,9 +32,7 @@ test("chats load only when their tab is opened", async () => {
   const chats = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith("/chats"));
   expect(chats()).toHaveLength(0);
   await userEvent.click(tab("Customer Chats"));
-  expect(chats().map(([url]) => url)).toEqual(["/chats?offset=0"]);
-  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
-  expect(chats()).toHaveLength(2);
+  expect(chats().map(([url]) => url)).toEqual(["/chats?channel=whatsapp&offset=0&days=30"]);
 });
 
 test("Refresh clears the cached competitor analysis only", async () => {
@@ -44,4 +42,21 @@ test("Refresh clears the cached competitor analysis only", async () => {
   await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
   expect(cacheGet(`${CACHE_KEYS.competitor}:BigBox`)).toBeUndefined();
   expect(cacheGet(CACHE_KEYS.socialReviews)).toEqual({ b: 2 });
+});
+
+test("Refresh on the chats tab has Zoho read again and stays on the channel", async () => {
+  const fetch = vi.fn((url: string) => Promise.resolve(url === "/chats/refresh"
+    ? new Response(null, { status: 204 })
+    : new Response(JSON.stringify({ status: "live", message: "", items: [], total: 0, content: null }))));
+  vi.stubGlobal("fetch", fetch);
+  render(<ResearchView />);
+  await userEvent.click(tab("Customer Chats"));
+  await userEvent.click(tab("Instagram"));
+  fetch.mockClear();
+
+  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+    ["/chats/refresh", "/chats?channel=instagram&offset=0&days=30"]);
+  expect(tab("Instagram")).toHaveAttribute("aria-pressed", "true");
 });

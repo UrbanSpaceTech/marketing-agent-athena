@@ -23,7 +23,7 @@ Python + FastAPI + LangGraph + Postgres; React + TypeScript dashboard.
 The dashboard has four views:
 
 - **Home** — weekly KPI tiles (views, likes, interactions, posts) and an AI Weekly Summary that flags your top-performing post and surfaces themes from this week's post comments.
-- **Research** — pick your data sources, then four tabs: **SEO** (how the website does in Google search, target keywords, visitors and contact clicks, from Search Console and Google Analytics), **Customer Chats** (the WhatsApp chats the Sales agent collects), **Social Media** (post performance, comments, Google reviews), and **Competitor Analysis** (tracked competitors' activity + AI strategy). Every AI section offers suggested post titles you can send to Generate with one click.
+- **Research** — pick your data sources, then four tabs: **SEO** (how the website does in Google search, target keywords, visitors and contact clicks, from Search Console and Google Analytics), **Customer Chats** (what customers ask and look for, summarised on request, with their WhatsApp, Instagram and Facebook messages underneath), **Social Media** (post performance, comments, Google reviews), and **Competitor Analysis** (tracked competitors' activity + AI strategy). Every AI section offers suggested post titles you can send to Generate with one click.
 - **Generate** — brief the AI (platform, tone, length, audience, visual style) and get 3 post options with captions and images; download as PNG, save to drafts, or open in Canva. AI Recommendations synthesize all research sources into ready-to-use ideas.
 - **Settings** — manage tracked competitors, keywords, and the AI agents' prompts.
 
@@ -171,8 +171,10 @@ To switch back, set `LLM_PROVIDER=anthropic` (with `CLAUDE_API_KEY`).
 ## Research API (tag: research)
 | Method | Path | Description |
 |---|---|---|
-| GET | /chats | WhatsApp chats from the Sales database, newest first (`limit`, `offset`; no AI) |
-| GET | /chats/{chat_id} | The messages of one chat |
+| GET | /chats | Customer chats, newest first (`channel` = whatsapp, facebook or instagram; `limit`, `offset`; optionally a period: `days` = 30, 90 or 365, or `start` and `end`; no AI). WhatsApp comes from the Sales database, the others from Zoho Social, read on request and held in memory for an hour |
+| GET | /chats/{chat_id} | The messages of one chat (`channel`) |
+| POST | /chats/refresh | Read Facebook and Instagram from Zoho again next time |
+| POST | /summaries/chats | What customers asked and looked for in a period (AI; `days` or `start` and `end`, the last 30 days without them). Sends customers' messages only, with names, numbers, emails, postcodes and ID numbers removed |
 | GET | /seo/report | Google search and website figures for the last 7, 28 or 90 `days`, or any `start` and `end` in the last 16 months |
 | PUT | /seo/keywords | Replace the SEO tab's list of target keywords |
 | GET | /research/internet-trends | Top self-storage search keywords by weekly search volume, plus 5 AI-suggested post titles |

@@ -122,7 +122,7 @@ def test_one_chat_reads_in_order_and_keeps_repeats(sales_db, pg_url):
 
 def test_without_a_sales_database_the_tab_says_so(sales_db):
     assert client("").get("/chats").json() == {
-        "status": "off", "message": "", "items": [], "total": 0}
+        "status": "off", "message": "", "items": [], "total": 0, "partial": False}
     assert client("").get("/chats/a").status_code == 503
 
 
@@ -140,3 +140,19 @@ def test_a_database_that_cannot_be_read_gives_nothing_away(pg_url, caplog):
 def test_the_app_cannot_write_to_the_sales_database(sales_db, pg_url):
     with pytest.raises(InternalError, match="read-only"), chats.engine_for(pg_url).begin() as conn:
         conn.execute(text("DELETE FROM salesiq_messages"))
+
+
+def test_only_chats_from_the_chosen_dates_are_listed(sales_db, pg_url):
+    message, chat = sales_db       # messages here are from 1 Dec 2026
+    chat("a", "Ada")
+    message("a", 1, "visitor", "on the first")
+    message("a", 2, "visitor", "a week later", seconds=7 * 86400)
+    chat("b", "Bo")
+    message("b", 3, "visitor", "a month later", seconds=30 * 86400)
+
+    body = client(pg_url).get("/chats?start=2026-12-01&end=2026-12-02").json()
+
+    assert body["total"] == 1
+    assert [(c["name"], c["last_text"]) for c in body["items"]] == [("Ada", "on the first")]
+    assert client(pg_url).get("/chats?start=2026-12-02&end=2026-12-01").status_code == 422
+    assert client(pg_url).get("/chats?days=31").status_code == 422

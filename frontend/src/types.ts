@@ -63,7 +63,7 @@ export interface GoogleReviewRow { id: number; source_id: string; star_rating: n
 /** Google's own figures over all reviews; null until Zoho Social has been pulled. */
 export interface ReviewTotals { average_rating: number | null; total_count: number | null; }
 export interface HomeSummary { headline: string; points: string[]; next_step: string; }
-export type SummaryKey = "home" | "competitors";
+export type SummaryKey = "home" | "competitors" | "chats";
 /** A summary someone made with the button. `content` is null until then. */
 export interface Summary<T> { content: T | null; created_at: string | null; has_data?: boolean; }
 export interface KeywordVolumeRow { id: number; source_id: string; keyword: string;
@@ -123,7 +123,19 @@ export interface StreamProgress { step: number; total: number; label: string }
 export interface ChatRow {
   id: string; name: string; last_at: string; last_from: "customer" | "team" | "bot" | ""; last_text: string;
 }
-export interface ChatList { status: "off" | "live" | "error"; message: string; items: ChatRow[]; total: number; }
+export interface ChatList {
+  status: "off" | "live" | "error"; message: string; items: ChatRow[]; total: number; partial: boolean;
+}
+export type ChatChannel = "whatsapp" | "facebook" | "instagram";
+export interface ChatTheme { text: string; chats: number; }
+export interface ChatInsights {
+  headline: string; questions: ChatTheme[]; looking_for: ChatTheme[];
+  /** The period it covers: `days`, or `start` and `end`. */
+  days?: number; start?: string; end?: string;
+  chats: number; channels: Record<string, number>; left_out: string[];
+}
+/** The period chats are looked at: the last so many days, or two dates. */
+export type ChatPeriod = { days: number } | { start: string; end: string };
 export interface ChatThread {
   items: Array<{ sender: "customer" | "team" | "bot" | ""; name: string; text: string; at: string }>;
 }

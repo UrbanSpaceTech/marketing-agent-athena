@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ProgressBar } from "../../components/ProgressBar";
+import { DateRange } from "../../components/DateRange";
 import { SegTabs } from "../../components/SegTabs";
 import { StatusBadge } from "../../components/StatusBadge";
 import { api } from "../../lib/api";
-import type { SeoPeriod, SeoReport, SeoRow, SeoSearch, SeoSource, SeoVisits } from "../../types";
+import type { SeoReport, SeoRow, SeoSearch, SeoSource, SeoVisits } from "../../types";
 import { contactName, dayLabel, deviceName, pagePath, percent, place, whole } from "./format";
 import { KeywordsCard } from "./KeywordsCard";
 import { LineChart } from "./LineChart";
@@ -112,23 +113,6 @@ function Part<T>({ title, by, source, children }: {
   );
 }
 
-/** Nothing loads until Apply, so both dates can be changed first. */
-function Dates({ period, onPick }: { period: SeoPeriod; onPick: (start: string, end: string) => void }) {
-  const [start, setStart] = useState(period.start);
-  const [end, setEnd] = useState(period.end);
-  const changed = start !== period.start || end !== period.end;
-  return (
-    <form className="seo-dates" onSubmit={(e: FormEvent) => { e.preventDefault(); onPick(start, end); }}>
-      <input type="date" aria-label="From" required min={period.earliest} max={period.latest}
-        value={start} onChange={(e) => setStart(e.target.value)} />
-      <span aria-hidden="true">–</span>
-      <input type="date" aria-label="To" required min={start || period.earliest} max={period.latest}
-        value={end} onChange={(e) => setEnd(e.target.value)} />
-      {changed && <button className="btn btn-ora btn-sm">Apply</button>}
-    </form>
-  );
-}
-
 export function SeoTab() {
   const [range, setRange] = useState<Range>("28");
   const [dates, setDates] = useState({ start: "", end: "" });
@@ -155,7 +139,8 @@ export function SeoTab() {
     <>
       <div className="seo-bar-top">
         <SegTabs label="Period" options={RANGES} value={range} onChange={setRange} />
-        {p && <Dates key={`${p.start} ${p.end}`} period={p}
+        {p && <DateRange key={`${p.start} ${p.end}`} start={p.start} end={p.end}
+          min={p.earliest} max={p.latest}
           onPick={(start, end) => { setDates({ start, end }); setRange("dates"); }} />}
         {p?.compare && <p>vs {dayLabel(p.prev_start)} – {dayLabel(p.prev_end)}</p>}
         <StatusBadge kind="data" source="seo" />

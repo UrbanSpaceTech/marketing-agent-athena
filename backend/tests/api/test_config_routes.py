@@ -67,7 +67,7 @@ def test_duplicate_conflicts_return_409(session):
 def test_agents_read_patch_and_effective_prompt(session):
     client = _client(session)
     agents = client.get("/config/agents").json()
-    assert agents["count"] == 10
+    assert agents["count"] == 11
     one = client.get("/config/agents/caption_writer").json()
     assert one["skill_keys"] == ["brand-identity", "tone-of-voice", "content-rules"]
 

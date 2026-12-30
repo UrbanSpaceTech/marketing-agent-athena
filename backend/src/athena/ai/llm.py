@@ -6,7 +6,8 @@ from langchain_core.callbacks import BaseCallbackHandler
 from pydantic import BaseModel
 
 from athena.ai import limits
-from athena.ai.schemas import (AggregatedRecommendations, CommentInsights, CompetitorInsights,
+from athena.ai.schemas import (AggregatedRecommendations, ChatInsights, ChatTheme,
+                               CommentInsights, CompetitorInsights,
                                CustomerInsights, HomeSummary, ImagePromptSpec, PostCaption,
                                Recommendation, SocialReviewInsights, TitleSuggestion,
                                TitleSuggestions)
@@ -215,6 +216,12 @@ def default_fake_llm() -> FakeLLM:
             headline="More people saw UrbanSpace's posts than in the 30 days before.",
             points=["Reach went up.", "Commenters asked about prices and unit sizes."],
             next_step="Answer the latest price question."),
+        ChatInsights: ChatInsights(
+            headline="Most people want to know the price of a small unit.",
+            questions=[ChatTheme(text="How much is a small unit a month?", chats=[1, 2, 3]),
+                       ChatTheme(text="Is there air conditioning?", chats=[1])],
+            looking_for=[ChatTheme(text="A small unit for a few months", chats=[1, 2]),
+                         ChatTheme(text="Space for furniture and boxes", chats=[1])]),
         CustomerInsights: CustomerInsights(
             top_services=["Self Storage", "Valet Storage"],
             top_features=["24/7 access", "climate control"],
