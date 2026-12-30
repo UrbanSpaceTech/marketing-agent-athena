@@ -1,24 +1,26 @@
 import { useState } from "react";
-import { AiCard } from "../../components/AiCard";
 import { AsyncSection } from "../../components/AsyncSection";
 import { ConfidenceBadge } from "../../components/ConfidenceBadge";
 import { Ico, type IcoKey } from "../../components/Ico";
 import { SectionHead } from "../../components/SectionHead";
 import { SegTabs } from "../../components/SegTabs";
 import { StatusBadge } from "../../components/StatusBadge";
-import { useApi, useCachedApi } from "../../hooks/useApi";
+import { SummaryCard } from "../../components/SummaryCard";
+import { useApi } from "../../hooks/useApi";
 import { api } from "../../lib/api";
 import { cacheDeletePrefix } from "../../lib/cache";
 import { CACHE_KEYS } from "../../lib/cacheKeys";
 import { competitorPlatformStats, newestFirst, withinDays } from "../../lib/derive";
 import { useModes } from "../../providers/useModes";
 import type {
-  CompetitorPostRow, CompetitorReviewRow, CompetitorRow, GoogleReviewRow, IngestSource, OwnPostRow,
+  CompetitorPostRow, CompetitorReviewRow, CompetitorRow, CompetitorResponse, GoogleReviewRow, IngestSource,
+  OwnPostRow, ReviewTotals,
 } from "../../types";
 import { PlatformCard } from "./PlatformCard";
 
 /** Posts a week are averaged over this many weeks. */
 const WEEKS = 4;
+type CompetitorSummary = CompetitorResponse["insights"];
 /** Zoho Social hands over no more than this many reviews at once. */
 const REVIEW_CAP = 20;
 
@@ -65,18 +67,42 @@ const missing = <span className="missing">Not loaded</span>;
 const perWeek = (posts: Array<{ window_date: string }>) =>
   (withinDays(posts, WEEKS * 7).length / WEEKS).toFixed(1).replace(/\.0$/, "");
 
+function Advice({ summary }: { summary: CompetitorSummary }) {
+  return (
+    <>
+      <div className="insight-row">
+        <div className="insight-body">{summary.activity_summary}</div>
+      </div>
+      {summary.recommendations.map((r, i) => (
+        <div className="insight-row" key={i}>
+          <div style={{ flex: 1 }}>
+            <div className="insight-title">{r.title}</div>
+            <div className="insight-body">{r.detail}</div>
+          </div>
+          <ConfidenceBadge confidence={r.confidence} reason={r.confidence_reason} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** You and each competitor, one column each. */
-function Comparison({ names, rows, posts, reviews, ownPosts, ownReviews }: {
+function Comparison({ names, rows, posts, reviews, ownPosts, ownReviews, totals }: {
   names: string[]; rows: CompetitorRow[]; posts: CompetitorPostRow[]; reviews: CompetitorReviewRow[];
-  ownPosts: OwnPostRow[]; ownReviews: GoogleReviewRow[];
+  ownPosts: OwnPostRow[]; ownReviews: GoogleReviewRow[]; totals?: ReviewTotals;
 }) {
-  // Competitors are only tracked on Facebook and Instagram, so yours are counted there too.
-  const comparable = ownPosts.filter((p) => p.platform === "facebook" || p.platform === "instagram");
-  const rating = ownReviews.length
+  // Only competitors' Instagram posts are collected, so only Instagram is compared.
+  const comparable = ownPosts.filter((p) => p.platform === "instagram");
+  // Google's own figures. Before they have been pulled, only the latest reviews are to hand.
+  const official = totals?.average_rating != null && totals.total_count ? totals : null;
+  const rating = official ? official.average_rating : ownReviews.length
     ? ownReviews.reduce((a, r) => a + r.star_rating, 0) / ownReviews.length : null;
+  const count = official ? official.total_count!.toLocaleString("en-US")
+    : ownReviews.length === 0 ? null
+      : ownReviews.length >= REVIEW_CAP ? `${ownReviews.length}+` : ownReviews.length;
   const theirs = names.map((name) => {
     const latest = newestFirst(reviews.filter((r) => r.competitor === name))[0];
-    const mine = posts.filter((p) => p.competitor === name);
+    const mine = posts.filter((p) => p.competitor === name && p.platform === "instagram");
     return {
       name,
       rating: latest?.place_rating ? `★ ${latest.place_rating.toFixed(1)}` : null,
@@ -105,14 +131,11 @@ function Comparison({ names, rows, posts, reviews, ownPosts, ownReviews }: {
             </tr>
             <tr>
               <th scope="row">Google reviews</th>
-              <td className="you">
-                {ownReviews.length === 0 ? missing
-                  : ownReviews.length >= REVIEW_CAP ? `${ownReviews.length}+` : ownReviews.length}
-              </td>
+              <td className="you">{count ?? missing}</td>
               {theirs.map((t) => <td key={t.name}>{t.count ?? missing}</td>)}
             </tr>
             <tr>
-              <th scope="row">Posts a week</th>
+              <th scope="row">Instagram posts a week</th>
               <td className="you">{ownPosts.length ? perWeek(comparable) : missing}</td>
               {theirs.map((t) => <td key={t.name}>{t.weekly ?? missing}</td>)}
             </tr>
@@ -125,8 +148,8 @@ function Comparison({ names, rows, posts, reviews, ownPosts, ownReviews }: {
         </table>
       </div>
       <p className="note">
-        Posts a week counts Facebook and Instagram over the last {WEEKS} weeks. Your rating and review count
-        cover the latest {REVIEW_CAP} reviews Zoho Social returns, so your true total may be higher.
+        Posts a week is Instagram only, over the last {WEEKS} weeks. A competitor's Google figures are for
+        one branch.{!official && ` Yours cover only the latest ${REVIEW_CAP} reviews until Google's totals are pulled.`}
       </p>
     </section>
   );
@@ -176,15 +199,12 @@ function LoadPosts({ onLoaded }: { onLoaded: () => void }) {
   );
 }
 
-/** One competitor's recent posts and reviews, with advice based on them. */
+/** One competitor's recent posts and reviews. */
 function Detail({ name, posts, reviews }: {
   name: string; posts: CompetitorPostRow[]; reviews: CompetitorReviewRow[];
 }) {
   const mine = posts.filter((p) => p.competitor === name);
   const myReviews = newestFirst(reviews.filter((r) => r.competitor === name));
-  // Per-competitor analysis, cached per name; the Research Refresh busts the "competitor" prefix.
-  const analysis = useCachedApi(`${CACHE_KEYS.competitor}:${name}`, () => api.competitor(name), [name]);
-
   return (
     <>
       <div className="comp-3grid">
@@ -207,32 +227,6 @@ function Detail({ name, posts, reviews }: {
         </div>
       </div>
 
-      {/* With no posts or reviews there is nothing to advise on, so no card. */}
-      {analysis.data?.has_data !== false && (
-        <AiCard title="How to compete" sub={`Based on ${name}'s reviews and public activity`}>
-          <AsyncSection q={analysis}>
-            {(a) => (
-              <>
-                <div className="insight-row">
-                  <div>
-                    <div className="insight-title">Activity summary</div>
-                    <div className="insight-body">{a.insights.activity_summary}</div>
-                  </div>
-                </div>
-                {a.insights.recommendations.map((r, i) => (
-                  <div className="insight-row" key={i}>
-                    <div style={{ flex: 1 }}>
-                      <div className="insight-title">{r.title}</div>
-                      <div className="insight-body">{r.detail}</div>
-                    </div>
-                    <ConfidenceBadge confidence={r.confidence} reason={r.confidence_reason} />
-                  </div>
-                ))}
-              </>
-            )}
-          </AsyncSection>
-        </AiCard>
-      )}
     </>
   );
 }
@@ -243,6 +237,7 @@ export function CompetitorTab() {
   const reviews = useApi(api.competitorReviews);
   const ownPosts = useApi(api.ownPosts);
   const ownReviews = useApi(api.googleReviews);
+  const totals = useApi(api.reviewTotals);
   const [selected, setSelected] = useState<string | null>(null);
 
   const enabled = (competitors.data?.items ?? []).filter((c) => c.enabled);
@@ -268,10 +263,15 @@ export function CompetitorTab() {
         : (
           <>
             <Comparison names={names} rows={enabled} posts={allPosts} reviews={allReviews}
-              ownPosts={ownPosts.data?.items ?? []} ownReviews={ownReviews.data?.items ?? []} />
+              ownPosts={ownPosts.data?.items ?? []} ownReviews={ownReviews.data?.items ?? []}
+              totals={totals.data} />
 
             {loaded ? (
               <>
+                <SummaryCard<CompetitorSummary> summaryKey="competitors" title="How to compete"
+                  sub="One summary comparing you with all your competitors">
+                  {(summary) => <Advice summary={summary} />}
+                </SummaryCard>
                 <SegTabs label="Competitor" options={names.map((n) => ({ id: n, label: n }))}
                   value={current} onChange={setSelected} />
                 <Detail name={current} posts={allPosts} reviews={allReviews} />

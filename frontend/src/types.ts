@@ -60,6 +60,12 @@ export interface CompetitorReviewRow { id: number; source_id: string; competitor
   place_rating: number; place_review_count: number; window_date: string; }
 export interface GoogleReviewRow { id: number; source_id: string; star_rating: number;
   comment: string; reviewer: string; window_date: string; }
+/** Google's own figures over all reviews; null until Zoho Social has been pulled. */
+export interface ReviewTotals { average_rating: number | null; total_count: number | null; }
+export interface HomeSummary { headline: string; points: string[]; next_step: string; }
+export type SummaryKey = "home" | "competitors";
+/** A summary someone made with the button. `content` is null until then. */
+export interface Summary<T> { content: T | null; created_at: string | null; has_data?: boolean; }
 export interface KeywordVolumeRow { id: number; source_id: string; keyword: string;
   weekly_search_volume: number; window_date: string; }
 export interface ZohoChatRow { id: number; source_id: string; transcript: string; window_date: string; }

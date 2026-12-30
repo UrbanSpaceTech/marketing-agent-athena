@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ModesContext } from "../../providers/ModesProvider";
 import { CompetitorTab } from "./CompetitorTab";
 
 afterEach(() => vi.restoreAllMocks());
-beforeEach(() => localStorage.clear());   // per-competitor cache must not bleed across tests
+beforeEach(() => localStorage.clear());
 const ok = (body: unknown) => ({ ok: true, status: 200, statusText: "OK", json: async () => body });
 const list = (items: unknown[]) => ok({ items, count: items.length });
 
@@ -15,20 +15,23 @@ const PAGES = [
   { id: 3, platform: "google", name: "BigBox", external_id: "place123", enabled: true, created_at: "", updated_at: "" },
 ];
 
-function stub({ pages = PAGES, posts = [] as unknown[], reviews = [] as unknown[], analysis = {} as object }) {
-  vi.stubGlobal("fetch", vi.fn((url: string) => {
-    if (url.startsWith("/data/own-posts")) return Promise.resolve(list([]));
+const ADVICE = { activity_summary: "Promo-heavy.", recommendations: [{ title: "Publish prices",
+  detail: "They hide pricing.", confidence: 4, confidence_reason: "Several reviews." }] };
+
+function stub({ pages = PAGES, posts = [] as unknown[], reviews = [] as unknown[], own = [] as unknown[],
+  totals = { average_rating: null, total_count: null } as object }) {
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+    if (url.startsWith("/data/own-posts")) return Promise.resolve(list(own));
+    if (url.startsWith("/data/review-totals")) return Promise.resolve(ok(totals));
+    if (url.startsWith("/summaries/competitors"))
+      return Promise.resolve(ok(init?.method === "POST"
+        ? { content: ADVICE, created_at: new Date().toISOString() } : { content: null, created_at: null }));
     if (url.startsWith("/data/google-reviews"))
       return Promise.resolve(list([{ id: 1, source_id: "g1", star_rating: 5, comment: "Great", reviewer: "A",
         window_date: "2026-07-01T00:00:00Z" }]));
     if (url.startsWith("/ingest/"))
       return Promise.resolve(ok({ source: "competitor", inserted: 0, updated: 0, total: 0, failed: [], skipped: true }));
     if (url.startsWith("/config/competitors")) return Promise.resolve(list(pages));
-    if (url.startsWith("/research/competitor"))
-      return Promise.resolve(ok({ insights: { activity_summary: "Promo-heavy.",
-        recommendations: [{ title: "Publish prices", detail: "They hide pricing.", confidence: 4,
-          confidence_reason: "Several reviews." }] },
-        titles: [], prefill_prompt: "", ...analysis }));
     if (url.startsWith("/data/competitor-posts")) return Promise.resolve(list(posts));
     if (url.startsWith("/data/competitor-reviews")) return Promise.resolve(list(reviews));
     return Promise.reject(new Error(`unexpected ${url}`));
@@ -62,7 +65,30 @@ test("compares you with them and shows their posts, reviews and recommendations"
   expect(screen.getByText("★ 5.0")).toBeInTheDocument();              // yours
   expect(screen.getByText("★ 4.4")).toBeInTheDocument();              // theirs, with Google's own total
   expect(screen.getByText("210")).toBeInTheDocument();
+  // Nothing goes to Claude until the button is pressed.
+  expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  await userEvent.click(await screen.findByRole("button", { name: "Summarise" }));
   expect(await screen.findByText("Publish prices")).toBeInTheDocument();
+});
+
+test("uses Google's own totals and compares Instagram posts only", async () => {
+  const today = new Date().toISOString();
+  const theirs = (id: number, platform: string) => ({ id, source_id: `c${id}`, competitor: "BigBox", platform,
+    text: `post ${id}`, like_count: 0, comment_count: 0, window_date: today });
+  const mine = (id: number, platform: string) => ({ id, source_id: `o${id}`, platform, title: "", content: "x",
+    views: 0, likes: 0, interactions: 0, image_b64: "", permalink: "", is_video: false, window_date: today });
+  stub({
+    totals: { average_rating: 4.7, total_count: 83 },
+    own: [mine(1, "instagram"), mine(2, "instagram"), mine(3, "facebook"), mine(4, "linkedin")],
+    posts: [theirs(1, "instagram"), theirs(2, "facebook"), theirs(3, "facebook"), theirs(4, "facebook")],
+  });
+  render(<CompetitorTab />);
+
+  expect(await screen.findByText("\u2605 4.7")).toBeInTheDocument();
+  expect(screen.getByText("83")).toBeInTheDocument();
+  const row = screen.getByRole("rowheader", { name: "Instagram posts a week" }).closest("tr")!;
+  expect(await within(row).findByText("0.5")).toBeInTheDocument();    // yours: two Instagram posts
+  expect(within(row).getByText("0.3")).toBeInTheDocument();           // theirs: one
 });
 
 test("with nothing loaded, offers to load and says why it cannot", async () => {
@@ -77,11 +103,11 @@ test("with nothing loaded, offers to load and says why it cannot", async () => {
   // Nothing is pulled from a source that only holds sample data.
   expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).startsWith("/ingest/"))).toBe(false);
   // No advice to give, so nothing is sent to Claude.
-  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).startsWith("/research/"))).toBe(false);
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => /^\/(research|summaries)\//.test(String(url)))).toBe(false);
 });
 
 test("shows empty state when no competitors", async () => {
-  stub({ pages: [], analysis: { has_data: false } });
+  stub({ pages: [] });
   render(<CompetitorTab />);
   expect(await screen.findByText(/No competitors tracked yet/)).toBeInTheDocument();
 });

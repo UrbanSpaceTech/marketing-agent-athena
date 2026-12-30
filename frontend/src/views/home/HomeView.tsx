@@ -1,19 +1,18 @@
 import type { View } from "../../App";
-import { AiCard } from "../../components/AiCard";
 import { AsyncSection } from "../../components/AsyncSection";
 import { CommentList, ReviewList, reviewAverage } from "../../components/Feedback";
 import { Ico } from "../../components/Ico";
 import { PageHeader } from "../../components/PageHeader";
 import { Picture, PlatformTag, PostLink } from "../../components/Posts";
 import { SectionHead } from "../../components/SectionHead";
+import { SummaryCard } from "../../components/SummaryCard";
 import { Sparkline } from "../../components/Sparkline";
 import { Updated } from "../../components/Updated";
-import { useApi, useCachedApi } from "../../hooks/useApi";
+import { useApi } from "../../hooks/useApi";
 import { api } from "../../lib/api";
-import { CACHE_KEYS } from "../../lib/cacheKeys";
 import { asksPrice, bestPost, changeParts, channelTotal, groupPosts, isQuestion, newestFirst, pct, pictured, weeklyTotals, withinDays } from "../../lib/derive";
 import { fmt, fmtDate, fmtShort } from "../../lib/fmt";
-import type { ChannelStatRow, GoogleReviewRow, OwnPostRow, PostCommentRow } from "../../types";
+import type { ChannelStatRow, GoogleReviewRow, HomeSummary, OwnPostRow, PostCommentRow } from "../../types";
 
 /** Home looks at the last 30 days, the window of Zoho Social's own Brand Health table. */
 const DAYS = 30;
@@ -130,7 +129,7 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
   const posts = useApi(api.ownPosts);
   const comments = useApi(api.postComments);
   const reviews = useApi(api.googleReviews);
-  const summary = useCachedApi(CACHE_KEYS.weeklyEngagement, api.weeklyEngagement);
+  const totals = useApi(api.reviewTotals);
   const goSocial = () => onNavigate("social");
   const seeAll = (
     <div className="card-foot">
@@ -139,7 +138,6 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
   );
   const own = posts.data?.items ?? [];
   const numbers = figures(stats.data?.items ?? [], own);
-  const noComments = summary.data?.has_data === false;
 
   const topPost = (
     <section className="card">
@@ -175,7 +173,7 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
   return (
     <div className="pgwrap">
       <PageHeader title="Home" sub="How UrbanSpace's social media did in the last 30 days.">
-        <Updated onRefreshed={() => { stats.reload(); posts.reload(); comments.reload(); reviews.reload(); }} />
+        <Updated onRefreshed={() => { stats.reload(); posts.reload(); comments.reload(); reviews.reload(); totals.reload(); }} />
       </PageHeader>
 
       <Attention items={alerts(stats.data ? numbers : [], reviews.data?.items ?? [], comments.data?.items ?? [], own, goSocial)} />
@@ -195,49 +193,23 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
         )}
       </AsyncSection>
 
-      {/* With no comments there is nothing to summarise, so the AI card shrinks to a line. */}
-      {noComments ? (
-        <>
-          {topPost}
-          <div className="ai-line">
-            <Ico k="sparkle" />
-            <span><b>AI summary:</b> No data yet. It appears once posts from the last {DAYS} days get comments.</span>
-            <button type="button" className="btn-underline" onClick={summary.reload}>Check again</button>
-          </div>
-        </>
-      ) : (
-        <div className="grid-2">
-          {topPost}
-          <AiCard title="AI summary" sub={`Comments on posts from the last ${DAYS} days`}
-            action={
-              <button type="button" className="btn btn-white btn-sm" onClick={summary.reload}
-                aria-label="Refresh AI summary">
-                <Ico k="refresh" />
-              </button>
-            }>
-            <AsyncSection q={summary}>
-              {(e) => (
-                <>
-                  <div className="insight-row">
-                    <div>
-                      <div className="insight-title">{e.insights.summary}</div>
-                      <div className="insight-body">Sentiment: {e.insights.sentiment}</div>
-                      {e.insights.recurring_feedback.length > 0 && (
-                        <ul className="insight-list">
-                          {e.insights.recurring_feedback.map((f, i) => <li key={i}>{f}</li>)}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                  <div className="tag-row">
-                    {e.insights.themes.map((t) => <span className="tag" key={t}>{t}</span>)}
-                  </div>
-                </>
-              )}
-            </AsyncSection>
-          </AiCard>
-        </div>
-      )}
+      <div className="grid-2">
+        {topPost}
+        <SummaryCard<HomeSummary> summaryKey="home" title="AI summary"
+          sub={`This page over the last ${DAYS} days`}>
+          {(summary) => (
+            <div className="insight-row">
+              <div>
+                <div className="insight-title">{summary.headline}</div>
+                <ul className="insight-list">
+                  {summary.points.map((point, i) => <li key={i}>{point}</li>)}
+                </ul>
+                {summary.next_step && <div className="insight-body">Next: {summary.next_step}</div>}
+              </div>
+            </div>
+          )}
+        </SummaryCard>
+      </div>
 
       <div className="grid-2">
         <section className="card">
@@ -249,7 +221,7 @@ export function HomeView({ onNavigate }: { onNavigate: (v: View) => void }) {
         </section>
         <section className="card">
           <SectionHead icon="star" title="Latest Google reviews"
-            sub={reviewAverage(reviews.data?.items ?? [])} />
+            sub={reviewAverage(reviews.data?.items ?? [], totals.data)} />
           <AsyncSection q={reviews}>
             {(r) => <ReviewList reviews={newestFirst(r.items).slice(0, 4)} />}
           </AsyncSection>

@@ -1,16 +1,21 @@
 import { useState } from "react";
 import { api } from "../../lib/api";
+import { useModes } from "../../providers/useModes";
 import { useToast } from "../../providers/useToast";
 import type { IngestSource } from "../../types";
 import { SectionCard } from "./SectionCard";
 
-const INGEST_SOURCES: IngestSource[] = ["meta", "competitor", "google_reviews",
-  "google_ads", "zoho", "competitor_reviews", "zoho_social"];
+/** The sources a screen shows. Keyword and chat sources are left out until theirs are built. */
+function sourcesFor(provider: string | undefined): IngestSource[] {
+  const own: IngestSource[] = provider === "zoho_social" ? ["zoho_social"] : ["meta", "google_reviews"];
+  return [...own, "competitor", "competitor_reviews"];
+}
 
 export function DataSourcesSection() {
   const toast = useToast();
   const [results, setResults] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const sources = sourcesFor(useModes()?.social_provider);
 
   const runOne = async (source: IngestSource) => {
     setBusy(source);
@@ -32,13 +37,13 @@ export function DataSourcesSection() {
       setBusy(null);
     }
   };
-  // Sequential so a shared DB/adapter isn't hit by six concurrent ingests.
-  const runAll = async () => { for (const s of INGEST_SOURCES) await runOne(s); };
+  // Sequential so a shared DB/adapter isn't hit by several ingests at once.
+  const runAll = async () => { for (const s of sources) await runOne(s); };
 
   return (
     <SectionCard title="Data Sources"
       sub="Pull the latest data from each source into the active database (live or fixture, per SOURCE_MODE).">
-      {INGEST_SOURCES.map((s) => (
+      {sources.map((s) => (
         <div className="sdraft-row" key={s}>
           <div style={{ flex: 1 }}>
             <div className="sdraft-title">{s}</div>

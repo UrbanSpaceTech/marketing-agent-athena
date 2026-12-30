@@ -16,7 +16,7 @@ test("shows the three main tabs plus Settings, and no Generate", async () => {
   expect(screen.queryByRole("button", { name: /generate/i })).toBeNull();
   expect(screen.getByRole("heading", { name: "Home" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-  expect(await screen.findByText(/Configure tracked competitors/)).toBeInTheDocument();
+  expect(await screen.findByText(/Tracked competitors, data sources/)).toBeInTheDocument();
 });
 
 test("a browser that last had Generate open lands on Home", () => {

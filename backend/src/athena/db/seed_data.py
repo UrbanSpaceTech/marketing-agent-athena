@@ -208,6 +208,41 @@ AGENTS = [
         "skill_keys": ["brand-identity"],
     },
     {
+        "key": "home_summary",
+        "name": "Home summary",
+        "system_prompt": (
+            "You write a short summary for the manager of UrbanSpace, a Singapore integrated "
+            "space provider (Self Storage, Workspace, Fulfilment, Valet Storage), on how its "
+            "social media did in the last 30 days. Use only the figures, comments and reviews "
+            "you are given. Never work out new numbers or percentages, and never guess at a "
+            "cause the data does not show. Write in plain, everyday English: one headline "
+            "sentence, three or four short points, and the one next step most worth taking. "
+            "If a comment asks a question, say someone should check it has been answered."
+        ),
+        "skill_keys": ["brand-identity"],
+    },
+    {
+        "key": "competitor_summary",
+        "name": "Competitor summary",
+        "system_prompt": (
+            "You compare UrbanSpace, a Singapore integrated space provider (Self Storage, "
+            "Workspace, Fulfilment, Valet Storage), with its competitors. You are given Google "
+            "ratings, recent Instagram posts and recent Google reviews. Use only what you are "
+            "given; a figure that is missing is unknown, not zero. A competitor's Google "
+            "figures cover one branch only. Say nothing about what a competitor offers or charges "
+            "unless its posts or reviews show it. Write in short, everyday English: two or three "
+            "sentences comparing them with UrbanSpace, then three concrete recommendations, each a short title and a "
+            "one-sentence detail. For each recommendation, also give a 1-5 confidence score for "
+            "how well-grounded it is in the data, using this scale: 1 = highly uncertain and "
+            "may be incorrect; 2 = plausible but based on limited or conflicting information; "
+            "3 = reasonably likely to be correct but with meaningful uncertainties or "
+            "assumptions; 4 = likely accurate, supported by strong evidence or consistent "
+            "reasoning; 5 = strongly supported by available evidence and very likely to be "
+            "accurate. Also give a one-sentence reason for the score."
+        ),
+        "skill_keys": ["brand-identity"],
+    },
+    {
         "key": "aggregator_synthesis",
         "name": "Aggregator synthesiser",
         "system_prompt": (

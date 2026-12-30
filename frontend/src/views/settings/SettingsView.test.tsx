@@ -21,15 +21,15 @@ function stubFetch() {
       return Promise.resolve(ok({ items: [{ id: 1, keyword: "self storage", enabled: true,
         created_at: "" }], count: 1 }));
     if (url.startsWith("/config/agents/") && init?.method === "PATCH")
-      return Promise.resolve(ok({ id: 1, key: "research", name: "Research Agent",
+      return Promise.resolve(ok({ id: 1, key: "home_summary", name: "Research Agent",
         system_prompt: "New prompt.", skill_keys: [], updated_at: "" }));
     if (url.startsWith("/config/agents"))
-      return Promise.resolve(ok({ items: [{ id: 1, key: "research", name: "Research Agent",
-        system_prompt: "You are a researcher.", skill_keys: ["brand-voice"], updated_at: "" }], count: 1 }));
+      return Promise.resolve(ok({ items: [{ id: 1, key: "home_summary", name: "Research Agent",
+        system_prompt: "You are a researcher.", skill_keys: ["brand-identity"], updated_at: "" }], count: 1 }));
     if (url.startsWith("/config/skills/") && init?.method === "DELETE")
-      return Promise.resolve(ok({ deleted: "brand-voice", detached_from: ["research"] }));
+      return Promise.resolve(ok({ deleted: "brand-identity", detached_from: ["home_summary"] }));
     if (url.startsWith("/config/skills"))
-      return Promise.resolve(ok({ items: [{ id: 1, key: "brand-voice", name: "Brand Voice",
+      return Promise.resolve(ok({ items: [{ id: 1, key: "brand-identity", name: "Brand Voice",
         content: "Warm, direct.", updated_at: "" }], count: 1 }));
     if (url === "/ingest/google_reviews" && init?.method === "POST")
       return Promise.resolve(ok({ source: "google_reviews", inserted: 0, updated: 0,
@@ -42,11 +42,10 @@ function stubFetch() {
   return calls;
 }
 
-test("renders all four config sections with data", async () => {
+test("renders the config sections with data", async () => {
   stubFetch();
   render(<ToastProvider><SettingsView /></ToastProvider>);
   expect(await screen.findByText("BigBox")).toBeInTheDocument();
-  expect(await screen.findByText("self storage")).toBeInTheDocument();
   expect(await screen.findByText("Research Agent")).toBeInTheDocument();
   expect(await screen.findByText("Brand Voice")).toBeInTheDocument();
 });
@@ -72,7 +71,7 @@ test("edits an agent and saves prompt + skills", async () => {
   await userEvent.type(ta, "New prompt.");
   await userEvent.click(within(section).getByRole("button", { name: "Brand Voice" })); // starts attached — toggles OFF
   await userEvent.click(within(section).getByRole("button", { name: /^save$/i }));
-  const patch = calls.find((c) => c.url === "/config/agents/research" && c.init?.method === "PATCH");
+  const patch = calls.find((c) => c.url === "/config/agents/home_summary" && c.init?.method === "PATCH");
   expect(patch).toBeDefined();
   const body = JSON.parse(patch!.init!.body as string);
   expect(body.system_prompt).toBe("New prompt.");
@@ -84,10 +83,10 @@ test("triggers ingestion for a source from the Data Sources section", async () =
   const calls = stubFetch();
   render(<ToastProvider><SettingsView /></ToastProvider>);
   const section = (await screen.findByText("Data Sources")).closest(".card") as HTMLElement;
-  const row = within(section).getByText("zoho").closest(".sdraft-row") as HTMLElement;
+  const row = within(section).getByText("competitor").closest(".sdraft-row") as HTMLElement;
   await userEvent.click(within(row).getByRole("button", { name: /ingest/i }));
   await waitFor(() => expect(calls.find((c) =>
-    c.url === "/ingest/zoho" && c.init?.method === "POST")).toBeDefined());
+    c.url === "/ingest/competitor" && c.init?.method === "POST")).toBeDefined());
 });
 
 test("shows skipped notice for a skip-reported source instead of counts", async () => {
@@ -107,10 +106,10 @@ test("run-all continues past a skipped source", async () => {
   render(<ToastProvider><SettingsView /></ToastProvider>);
   const section = (await screen.findByText("Data Sources")).closest(".card") as HTMLElement;
   await userEvent.click(within(section).getByRole("button", { name: /ingest all/i }));
-  // google_reviews (3rd of 7) is skipped; the loop must still reach the last source.
+  // google_reviews (2nd of 4) is skipped; the loop must still reach the last source.
   await waitFor(() => expect(calls.find((c) =>
     c.url === "/ingest/competitor_reviews" && c.init?.method === "POST")).toBeDefined());
-  expect(calls.filter((c) => c.url.startsWith("/ingest/")).length).toBe(7);
+  expect(calls.filter((c) => c.url.startsWith("/ingest/")).length).toBe(4);
 });
 
 test("skill delete surfaces detached agents in one toast", async () => {
@@ -118,5 +117,46 @@ test("skill delete surfaces detached agents in one toast", async () => {
   render(<ToastProvider><SettingsView /></ToastProvider>);
   const section = (await screen.findByText("Brand Voice")).closest(".card") as HTMLElement;
   await userEvent.click(within(section).getByRole("button", { name: /delete/i }));
-  expect(await screen.findByText(/Skill deleted — detached from: research/)).toBeInTheDocument();
+  expect(await screen.findByText(/Skill deleted — detached from: home_summary/)).toBeInTheDocument();
+});
+
+test("lists only what a screen uses", async () => {
+  vi.stubGlobal("fetch", vi.fn((url: string) => {
+    const list = (items: unknown[]) => Promise.resolve(ok({ items, count: items.length }));
+    if (url.startsWith("/config/agents"))
+      return list([
+        { id: 1, key: "home_summary", name: "Home summary", system_prompt: "", skill_keys: ["brand-identity"], updated_at: "" },
+        { id: 2, key: "caption_writer", name: "Caption writer", system_prompt: "", skill_keys: ["tone-of-voice"], updated_at: "" },
+      ]);
+    if (url.startsWith("/config/skills"))
+      return list([
+        { id: 1, key: "brand-identity", name: "Brand identity", content: "a", updated_at: "" },
+        { id: 2, key: "tone-of-voice", name: "Tone of voice", content: "b", updated_at: "" },
+        { id: 3, key: "my-own", name: "My own skill", content: "c", updated_at: "" },
+      ]);
+    if (url.startsWith("/config/competitors")) return list([]);
+    return Promise.reject(new Error(`unexpected ${url}`));
+  }));
+  render(<ToastProvider><SettingsView /></ToastProvider>);
+  expect(await screen.findByText("Home summary")).toBeInTheDocument();
+  expect(await screen.findByText("My own skill")).toBeInTheDocument();
+  expect(screen.queryByText("Caption writer")).toBeNull();
+  expect(screen.queryByText("Tone of voice")).toBeNull();
+  expect(screen.queryByText("Tracked Keywords")).toBeNull();
+  for (const source of ["zoho", "google_ads"]) expect(screen.queryByText(source)).toBeNull();
+});
+
+test("a Google listing needs its Place ID", async () => {
+  const calls = stubFetch();
+  render(<ToastProvider><SettingsView /></ToastProvider>);
+  const section = (await screen.findByText("Competitors")).closest(".card") as HTMLElement;
+  await userEvent.type(await within(section).findByPlaceholderText("Name"), "NewCo");
+  await userEvent.selectOptions(within(section).getByLabelText("Competitor platform"), "google");
+  const add = within(section).getByRole("button", { name: /add/i });
+  expect(add).toBeDisabled();
+  await userEvent.type(within(section).getByPlaceholderText("Google Place ID"), "place123");
+  await userEvent.click(add);
+  const post = calls.find((c) => c.url === "/config/competitors" && c.init?.method === "POST");
+  expect(JSON.parse(post!.init!.body as string))
+    .toEqual({ platform: "google", name: "NewCo", external_id: "place123" });
 });

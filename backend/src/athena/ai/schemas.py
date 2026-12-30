@@ -28,6 +28,13 @@ class CustomerInsights(BaseModel):
     summary: str = ""
 
 
+class HomeSummary(BaseModel):
+    headline: str = Field(description="One sentence on how the last 30 days went")
+    points: list[str] = Field(default_factory=list,
+        description="Three or four short points, each one plain sentence")
+    next_step: str = Field(default="", description="The one thing most worth doing next")
+
+
 class Recommendation(BaseModel):
     title: str = Field(description="Short, specific recommendation headline")
     detail: str = Field(description="One-sentence explanation grounded in the competitor's data")

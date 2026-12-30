@@ -7,8 +7,9 @@ from pydantic import BaseModel
 
 from athena.ai import limits
 from athena.ai.schemas import (AggregatedRecommendations, CommentInsights, CompetitorInsights,
-                                CustomerInsights, ImagePromptSpec, PostCaption, Recommendation,
-                                SocialReviewInsights, TitleSuggestion, TitleSuggestions)
+                               CustomerInsights, HomeSummary, ImagePromptSpec, PostCaption,
+                               Recommendation, SocialReviewInsights, TitleSuggestion,
+                               TitleSuggestions)
 from athena.config import Settings
 from athena.logging_setup import get_logger
 
@@ -210,6 +211,10 @@ def default_fake_llm() -> FakeLLM:
             themes=["pricing", "unit sizes", "access hours"], sentiment="positive",
             recurring_feedback=["publish more real prices", "show unit interiors"]),
         TitleSuggestions: TitleSuggestions(titles=titles, prefill_prompt=prefill),
+        HomeSummary: HomeSummary(
+            headline="More people saw UrbanSpace's posts than in the 30 days before.",
+            points=["Reach went up.", "Commenters asked about prices and unit sizes."],
+            next_step="Answer the latest price question."),
         CustomerInsights: CustomerInsights(
             top_services=["Self Storage", "Valet Storage"],
             top_features=["24/7 access", "climate control"],

@@ -1,6 +1,6 @@
 import { fmtDate } from "../lib/fmt";
 import { isQuestion, withinDays } from "../lib/derive";
-import type { GoogleReviewRow, OwnPostRow, PostCommentRow } from "../types";
+import type { GoogleReviewRow, OwnPostRow, PostCommentRow, ReviewTotals } from "../types";
 import { PlatformTag, PostLink } from "./Posts";
 
 const isNew = (row: { window_date: string }) => withinDays([row], 7).length > 0;
@@ -51,8 +51,11 @@ export function ReviewList({ reviews }: { reviews: GoogleReviewRow[] }) {
   );
 }
 
-/** "★ 4.5 from the latest 20 reviews", or nothing when there are none. Zoho sends the latest ones only. */
-export function reviewAverage(reviews: GoogleReviewRow[]): string | undefined {
+/** Google's own "★ 4.7 from 83 reviews". Without it, an average of the latest reviews,
+ *  which are all Zoho sends, or nothing when there are none. */
+export function reviewAverage(reviews: GoogleReviewRow[], totals?: ReviewTotals): string | undefined {
+  if (totals?.average_rating != null && totals.total_count)
+    return `★ ${totals.average_rating.toFixed(1)} from ${totals.total_count.toLocaleString("en-US")} reviews`;
   if (reviews.length === 0) return undefined;
   const avg = reviews.reduce((a, r) => a + r.star_rating, 0) / reviews.length;
   return `★ ${avg.toFixed(1)} from the latest ${reviews.length === 1 ? "review" : `${reviews.length} reviews`}`;
