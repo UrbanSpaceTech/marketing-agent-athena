@@ -490,3 +490,31 @@ class SeoReportOut(BaseModel):
     period: SeoPeriodOut
     search: SeoSource[SeoSearch]
     visits: SeoSource[SeoVisits]
+
+
+# --- Customer chats ---------------------------------------------------------
+
+class ChatRow(BaseModel):
+    id: str
+    name: str
+    last_at: datetime
+    last_from: str          # customer | team | bot
+    last_text: str
+
+
+class ChatList(BaseModel):
+    status: Literal["off", "live", "error"]
+    message: str = ""
+    items: list[ChatRow] = []
+    total: int = 0
+
+
+class ChatMessage(BaseModel):
+    sender: str             # customer | team | bot
+    name: str               # the team member, where Sales knows it
+    text: str
+    at: datetime
+
+
+class ChatOut(BaseModel):
+    items: list[ChatMessage]

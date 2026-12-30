@@ -95,6 +95,9 @@ class Settings(BaseSettings):
     gsc_site_url: str = ""                          # sc-domain:example.com or https://...
     ga4_property_id: str = ""                       # numbers only, not the G-XXXX tag
 
+    # Customer Chats tab: the Sales agent's database, through a read-only login. Empty = off.
+    sales_database_url: str = ""                    # holds a password: never log it
+
     # AI: text (Anthropic Claude)
     claude_api_key: str = ""
     claude_model: str = "claude-sonnet-5"          # latest Sonnet

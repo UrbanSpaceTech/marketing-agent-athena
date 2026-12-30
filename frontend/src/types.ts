@@ -119,3 +119,11 @@ export interface SeoSource<T> { status: "live" | "fixture" | "off" | "error"; da
 export interface SeoReport { period: SeoPeriod; search: SeoSource<SeoSearch>; visits: SeoSource<SeoVisits> }
 
 export interface StreamProgress { step: number; total: number; label: string }
+
+export interface ChatRow {
+  id: string; name: string; last_at: string; last_from: "customer" | "team" | "bot" | ""; last_text: string;
+}
+export interface ChatList { status: "off" | "live" | "error"; message: string; items: ChatRow[]; total: number; }
+export interface ChatThread {
+  items: Array<{ sender: "customer" | "team" | "bot" | ""; name: string; text: string; at: string }>;
+}

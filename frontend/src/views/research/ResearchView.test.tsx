@@ -27,13 +27,14 @@ test("SEO loads its report", async () => {
   expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/seo/report?days=28");
 });
 
-test("chats are an empty placeholder that fetches nothing", async () => {
+test("chats load only when their tab is opened", async () => {
   renderView();
-  const calls = vi.mocked(fetch).mock.calls.length;
+  const chats = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith("/chats"));
+  expect(chats()).toHaveLength(0);
   await userEvent.click(tab("Customer Chats"));
-  expect(screen.getByText("Customer chats are under review")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
-  expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
+  expect(chats().map(([url]) => url)).toEqual(["/chats?offset=0"]);
+  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+  expect(chats()).toHaveLength(2);
 });
 
 test("Refresh clears the cached competitor analysis only", async () => {

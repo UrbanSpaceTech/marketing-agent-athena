@@ -61,6 +61,8 @@ x-app-env: &app_env
   - SEO_GOOGLE_KEY_FILE=
   - GSC_SITE_URL=
   - GA4_PROPERTY_ID=
+  # Customer Chats tab: a read-only login on the Sales database; see deploy/README.md
+  - SALES_DATABASE_URL=
   # Zoho CRM
   - ZOHO_CLIENT_ID=
   - ZOHO_CLIENT_SECRET=

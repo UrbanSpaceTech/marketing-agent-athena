@@ -40,6 +40,15 @@ Open `docker-compose.yml` and fill values in the `x-app-env: &app_env` block (on
     - /opt/athena/seo-google.json:/run/secrets/seo-google.json:ro
   ```
   Then `SEO_GOOGLE_KEY_FILE=/run/secrets/seo-google.json`, `GSC_SITE_URL`, `GA4_PROPERTY_ID` and `SEO_SOURCE_MODE=live`. The target keywords start empty: add them on the page.
+- **Customer Chats tab** *(optional)* — shows the WhatsApp chats the Sales agent collects.
+  Run [`sales_chats_readonly.sql`](sales_chats_readonly.sql) once on the `sales` database, then
+  set the password at the prompt (it is not saved in the shell history):
+  ```bash
+  docker exec -i postgres sh -c 'psql -U "${POSTGRES_USER:-postgres}" -d sales -v ON_ERROR_STOP=1' < sales_chats_readonly.sql
+  docker exec -it postgres sh -c 'psql -U "${POSTGRES_USER:-postgres}" -d sales -c "\password marketing_chats_reader"'
+  ```
+  Use letters and numbers only, then set
+  `SALES_DATABASE_URL=postgresql+psycopg://marketing_chats_reader:<password>@postgres:5432/sales`.
 - Vars marked `(optional)` have safe built-in defaults; leave blank to use them.
 
 ## 4. Bring it up
