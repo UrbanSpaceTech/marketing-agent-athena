@@ -80,6 +80,8 @@ def test_one_competitor_call_covers_every_competitor(session):
                          reviewer="Someone", place_rating=4.8, place_review_count=816,
                          window_date=NOW - timedelta(days=9)),
         _own("a", 2), _own("b", 2, platform="facebook", content="our facebook copy"),
+        GoogleReview(source_id="g1", star_rating=5, comment="our staff helped", reviewer="Private Name",
+                     window_date=NOW - timedelta(days=20)),
     ])
     session.commit()
     llm = Recorder()
@@ -90,7 +92,9 @@ def test_one_competitor_call_covers_every_competitor(session):
     assert schema is CompetitorInsights
     assert "extra post" in user and "4.8 from 816 reviews" in user
     assert "facebook only" not in user and "our facebook copy" not in user
-    assert "Instagram posts a week: 0.2" in user
+    assert "Instagram posts a week: 0.3" in user          # rounded as the screen rounds it
+    assert "our staff helped" in user.split("## StorHub")[0]        # our own reviews, under us
+    assert "Private Name" not in user and "Someone" not in user
 
 
 def test_nothing_to_summarise_means_no_call(session):

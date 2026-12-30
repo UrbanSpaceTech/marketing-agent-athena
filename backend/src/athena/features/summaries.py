@@ -79,7 +79,8 @@ def competitor_context(session: Session, now: datetime) -> str | None:
 
     def weekly(posts) -> str:
         count = sum(1 for p in posts if _aware(p.window_date) >= since)
-        return f"{count / WEEKS:.1f}"
+        # Halves round up, as on the screen: one post in four weeks is 0.3, not Python's 0.2.
+        return f"{int(count * 10 / WEEKS + 0.5) / 10:.1f}"
 
     theirs, found = [], False
     for name in names:
@@ -117,6 +118,11 @@ def competitor_context(session: Session, now: datetime) -> str | None:
         ours.append(f"Instagram posts a week: {weekly(mine)}")
         ours += [f"- {_day(p.window_date)}: \"{_short(p.content)}\" ({p.likes} likes, "
                  f"{p.interactions} comments)" for p in mine[:8]]
+    # As many of our reviews as theirs, so the two are compared fairly. No reviewer names.
+    reviews = session.query(GoogleReview).order_by(GoogleReview.window_date.desc()).limit(5).all()
+    if reviews:
+        ours.append("Recent Google reviews:")
+        ours += [f"- {r.star_rating} stars: {_short(r.comment)}" for r in reviews]
     return "\n".join(ours + theirs)
 
 
