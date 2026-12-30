@@ -195,6 +195,23 @@ class ChannelReach(Base):
     reach: Mapped[int] = mapped_column(Integer)
 
 
+class ReviewTotal(Base):
+    """Google's own average rating and review count. Only the latest 20 reviews are
+    handed over, so these cannot be worked out from google_reviews."""
+    __tablename__ = "review_totals"
+    source: Mapped[str] = mapped_column(String(32), primary_key=True)   # "google"
+    average_rating: Mapped[float] = mapped_column(Float)
+    total_count: Mapped[int] = mapped_column(Integer)
+
+
+class AiSummary(Base):
+    """The last summary made for each button, shown to everyone until it is made again."""
+    __tablename__ = "ai_summaries"
+    key: Mapped[str] = mapped_column(String(32), primary_key=True)      # "home" | "competitors"
+    content: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class OAuthToken(Base):
     __tablename__ = "oauth_tokens"
     provider: Mapped[str] = mapped_column(String(32), primary_key=True)

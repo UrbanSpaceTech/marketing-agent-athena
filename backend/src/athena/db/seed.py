@@ -1,6 +1,7 @@
 """Idempotent seeding of the config tables with UrbanSpace defaults.
 
 Rule: a table is seeded ONLY when it is empty — user edits are never overwritten.
+Agents are the exception: a default agent that is not there yet is added.
 Runs on every boot via bootstrap_database().
 """
 from datetime import datetime, timezone
@@ -48,12 +49,15 @@ def seed_defaults(session: Session, settings: Settings | None = None) -> dict[st
                                         content=s["content"], updated_at=now))
         counts["skills"] = len(seed_data.SKILLS)
 
-    if session.query(AgentDefinition).count() == 0:
-        for a in seed_data.AGENTS:
-            session.add(AgentDefinition(key=a["key"], name=a["name"],
-                                        system_prompt=a["system_prompt"],
-                                        skill_keys=a["skill_keys"], updated_at=now))
-        counts["agent_definitions"] = len(seed_data.AGENTS)
+    # Agents are added by key, so a database seeded before an agent existed gets it too.
+    have = {key for (key,) in session.query(AgentDefinition.key)}
+    missing = [a for a in seed_data.AGENTS if a["key"] not in have]
+    for a in missing:
+        session.add(AgentDefinition(key=a["key"], name=a["name"],
+                                    system_prompt=a["system_prompt"],
+                                    skill_keys=a["skill_keys"], updated_at=now))
+    if missing:
+        counts["agent_definitions"] = len(missing)
 
     if settings is not None and session.get(OAuthToken, "canva") is None \
             and (settings.canva_access_token or settings.canva_refresh_token):

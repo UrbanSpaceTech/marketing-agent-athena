@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 
 from athena.adapters.meta import MetaOwnPostsAdapter
 from athena.config import Settings
-from athena.db.models import ChannelReach, ChannelStat, Competitor, IngestRun, OwnPost, PostComment, TrackedKeyword
+from athena.db.models import (ChannelReach, ChannelStat, Competitor, IngestRun, OwnPost, PostComment,
+                              ReviewTotal, TrackedKeyword)
 from athena.ingestion.runner import IngestResult, run_ingestion, upsert_rows
 from athena.logging_setup import get_logger
 
@@ -105,6 +106,9 @@ def ingest_zoho_social(session_factory, settings: Settings) -> dict:
                                ("source_id",))
         reviews = upsert_rows(session, GoogleReview, adapter.normalize_reviews(raw),
                               ("source_id",))
+        totals = adapter.normalize_review_totals(raw)
+        if totals:
+            session.merge(ReviewTotal(**totals))
         # Replaced as a whole; if Zoho gave none this time, the last figures stay.
         stats = adapter.normalize_channel_stats(raw)
         if stats:

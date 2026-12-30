@@ -56,6 +56,16 @@ def last_updated(session: Session = Depends(get_session),
     return {"updated_at": at if at.tzinfo else at.replace(tzinfo=timezone.utc)}
 
 
+@router.get("/review-totals", response_model=schemas.ReviewTotalsOut,
+            summary="Google's own average rating and review count")
+def review_totals(session: Session = Depends(get_session)):
+    """Over all reviews, not just the ones listed. Empty until Zoho Social has been pulled."""
+    row = session.get(models.ReviewTotal, "google")
+    if row is None:
+        return {}
+    return {"average_rating": row.average_rating, "total_count": row.total_count}
+
+
 @router.get("/channel-stats", response_model=schemas.ListResponse[schemas.ChannelStatOut],
             summary="Followers, reach and engagements of each social account")
 def channel_stats(session: Session = Depends(get_session)):

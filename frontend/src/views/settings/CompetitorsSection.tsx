@@ -7,11 +7,21 @@ import { api } from "../../lib/api";
 import { useToast } from "../../providers/useToast";
 import { SectionCard } from "./SectionCard";
 
+type Platform = "facebook" | "instagram" | "google";
+
+/** What each platform needs to find a page. Without it nothing is collected, except
+ *  for Facebook, which is not collected yet either way. */
+const ID_HINT: Record<Platform, string> = {
+  facebook: "Facebook page ID (optional)",
+  instagram: "Instagram username",
+  google: "Google Place ID",
+};
+
 export function CompetitorsSection() {
   const toast = useToast();
   const q = useApi(api.listCompetitors);
   const [name, setName] = useState("");
-  const [platform, setPlatform] = useState<"facebook" | "instagram">("facebook");
+  const [platform, setPlatform] = useState<Platform>("facebook");
   const [externalId, setExternalId] = useState("");
 
   const run = (p: Promise<unknown>, okMsg: string) =>
@@ -48,18 +58,26 @@ export function CompetitorsSection() {
               <input className="gprompt" style={{ flex: 2, minHeight: 0, height: 34 }} placeholder="Name"
                 aria-label="Competitor name" value={name} onChange={(e) => setName(e.target.value)} />
               <select className="select" aria-label="Competitor platform" value={platform}
-                onChange={(e) => setPlatform(e.target.value as "facebook" | "instagram")}>
+                onChange={(e) => setPlatform(e.target.value as Platform)}>
                 <option value="facebook">facebook</option>
                 <option value="instagram">instagram</option>
+                <option value="google">google</option>
               </select>
-              <input className="gprompt" style={{ flex: 1, minHeight: 0, height: 34 }} placeholder="External id (optional)"
-                aria-label="Competitor external id" value={externalId} onChange={(e) => setExternalId(e.target.value)} />
-              <button className="btn btn-ora btn-sm" disabled={!name.trim()}
+              <input className="gprompt" style={{ flex: 1, minHeight: 0, height: 34 }} placeholder={ID_HINT[platform]}
+                aria-label={ID_HINT[platform]} value={externalId} onChange={(e) => setExternalId(e.target.value)} />
+              <button className="btn btn-ora btn-sm" disabled={!name.trim() || (platform !== "facebook" && !externalId.trim())}
                 onClick={() => run(api.createCompetitor({ platform, name: name.trim(), external_id: externalId.trim() })
                   .then(() => { setName(""); setExternalId(""); }), "Competitor added")}>
                 Add
               </button>
             </div>
+            {platform === "google" && (
+              <p className="note">
+                A Google listing is one branch. Find its Place ID with{" "}
+                <a href="https://developers.google.com/maps/documentation/places/web-service/place-id"
+                  target="_blank" rel="noreferrer">Google's Place ID Finder</a>.
+              </p>
+            )}
           </>
         )}
       </AsyncSection>

@@ -166,3 +166,10 @@ def test_views_come_from_the_video_when_the_post_has_none(adapter):
     assert views({"videos": video}) == 4                          # a Facebook video
     assert views({"views": {"total": 46}, "videos": video}) == 46  # the post's own total wins
     assert views({"impressions": 12}) == 0                        # a Facebook photo
+
+
+def test_review_totals_are_googles_own(adapter):
+    raw = {"reviews": {"reviews": [], "averageRating": 4.7, "totalReviewCount": 83}}
+    assert adapter.normalize_review_totals(raw) == {
+        "source": "google", "average_rating": 4.7, "total_count": 83}
+    assert adapter.normalize_review_totals({"reviews": {}}) is None

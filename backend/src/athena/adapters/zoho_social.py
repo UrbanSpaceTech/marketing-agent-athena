@@ -257,6 +257,14 @@ class ZohoSocialAdapter(SourceAdapter):
         reviews = GoogleReviewsAdapter(mode="fixture", settings=self.settings)
         return reviews.normalize(raw.get("reviews") or {})
 
+    def normalize_review_totals(self, raw) -> dict | None:
+        """Google's rating and count over all reviews, or None if Zoho did not send them."""
+        reviews = raw.get("reviews") or {}
+        rating, count = reviews.get("averageRating"), reviews.get("totalReviewCount")
+        if rating is None or not count:
+            return None
+        return {"source": "google", "average_rating": float(rating), "total_count": int(count)}
+
     def normalize_channel_stats(self, raw) -> list[dict]:
         reports = raw.get("reports") or {}
         followers = _by_account(reports.get("followers") or {})

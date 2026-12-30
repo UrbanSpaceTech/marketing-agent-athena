@@ -248,6 +248,7 @@ export function SocialView() {
   const posts = useApi(api.ownPosts);
   const comments = useApi(api.postComments);
   const reviews = useApi(api.googleReviews);
+  const totals = useApi(api.reviewTotals);
   const stats = useApi(api.channelStats);
   const daily = useApi(api.dailyReach);
   const inRange = (rows: OwnPostRow[]) => (range === "all" ? rows : withinDays(rows, Number(range)));
@@ -255,7 +256,7 @@ export function SocialView() {
   return (
     <div className="pgwrap">
       <PageHeader title="Social Media" sub="Your posts, views, likes, comments and Google reviews.">
-        <Updated onRefreshed={() => { daily.reload(); stats.reload(); posts.reload(); comments.reload(); reviews.reload(); }} />
+        <Updated onRefreshed={() => { daily.reload(); stats.reload(); posts.reload(); comments.reload(); reviews.reload(); totals.reload(); }} />
       </PageHeader>
       <SegTabs label="Period" options={RANGES} value={range} onChange={setRange} />
 
@@ -296,7 +297,7 @@ export function SocialView() {
           </div>
         </section>
         <section className="card">
-          <SectionHead icon="star" title="Google reviews" sub={reviewAverage(reviews.data?.items ?? [])} />
+          <SectionHead icon="star" title="Google reviews" sub={reviewAverage(reviews.data?.items ?? [], totals.data)} />
           <AsyncSection q={reviews}>{(r) => <Reviews reviews={newestFirst(r.items)} />}</AsyncSection>
         </section>
       </div>

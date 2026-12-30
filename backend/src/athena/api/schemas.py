@@ -30,6 +30,17 @@ class LastUpdatedOut(BaseModel):
     updated_at: datetime | None
 
 
+class ReviewTotalsOut(BaseModel):
+    average_rating: float | None = None     # None until Zoho Social has been pulled
+    total_count: int | None = None
+
+
+class SummaryOut(BaseModel):
+    content: dict | None = None             # None: nobody has made one yet
+    created_at: datetime | None = None
+    has_data: bool = True                   # False: nothing to summarise, Claude was not asked
+
+
 class ChannelStatOut(_ORM):
     network: str
     days: int

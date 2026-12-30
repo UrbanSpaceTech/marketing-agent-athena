@@ -3,7 +3,7 @@ import type {
   CustomerInsightsResponse, Draft, EffectivePrompt, EngagementSummary, GeneratePostIn,
   GeneratePostOut, GoogleReviewRow, IngestResponse, IngestSource, ChannelStatRow, DailyReachRow, KeywordVolumeRow,
   ListResponse, Modes, OwnPostRow, PostCommentRow, Questions, Recommendations, SkillDef,
-  SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow,
+  SocialResponse, StreamProgress, TrackedKeyword, Trends, ZohoChatRow, ReviewTotals, Summary, SummaryKey,
 } from "../types";
 import { streamNdjson } from "./stream";
 
@@ -45,6 +45,10 @@ export const api = {
   dailyReach: () => request<{ items: DailyReachRow[]; count: number }>("/data/daily-reach"),
   channelStats: () => request<{ items: ChannelStatRow[]; count: number }>("/data/channel-stats"),
   weeklyEngagement: () => request<EngagementSummary>("/home/weekly-engagement"),
+  reviewTotals: () => request<ReviewTotals>("/data/review-totals"),
+  /** Reading is free; only makeSummary calls Claude. */
+  summary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`),
+  makeSummary: <T>(key: SummaryKey) => request<Summary<T>>(`/summaries/${key}`, { method: "POST" }),
 
   internetTrends: () => request<Trends>("/research/internet-trends"),
   customerQuestions: () => request<Questions>("/research/customer-questions"),

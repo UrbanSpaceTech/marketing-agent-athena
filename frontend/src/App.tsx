@@ -30,9 +30,10 @@ function AppShell() {
     const saved = localStorage.getItem("athena_view");
     return [...NAV, SETTINGS].some((n) => n.id === saved) ? (saved as View) : "home";
   });
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("athena_sidebar") === "collapsed");
 
   useEffect(() => { localStorage.setItem("athena_view", view); }, [view]);
+  useEffect(() => { localStorage.setItem("athena_sidebar", collapsed ? "collapsed" : "open"); }, [collapsed]);
 
   const item = (n: NavItem) => (
     <button key={n.id} className={`sb-item ${view === n.id ? "on" : ""}`} title={n.label}
@@ -53,10 +54,14 @@ function AppShell() {
         </div>
         <div className="sb-nav">{NAV.map(item)}</div>
         <div className="sb-spacer" />
-        <div className="sb-nav sb-foot">{item(SETTINGS)}</div>
-        <button className="sb-toggle" title="Collapse sidebar" onClick={() => setCollapsed(!collapsed)}>
-          {icon(<path d="M15 18l-6-6 6-6" />)}
-        </button>
+        <div className="sb-nav sb-foot">
+          {item(SETTINGS)}
+          <button className="sb-item sb-toggle" onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            {icon(<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />)}
+          </button>
+        </div>
       </nav>
       <main className="main">
         {view === "home" && <HomeView onNavigate={setView} />}
