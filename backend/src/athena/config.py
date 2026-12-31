@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     # Customer Chats tab: the Sales agent's database, through a read-only login. Empty = off.
     sales_database_url: str = ""                    # holds a password: never log it
 
+    # The Copilot Studio Orchestrator's read-only route (/orchestrator), used by gateway/.
+    orchestrator_api_key: str = ""                  # 32+ characters; empty = off; never log it
+
     # AI: text (Anthropic Claude)
     claude_api_key: str = ""
     claude_model: str = "claude-sonnet-5"          # latest Sonnet
