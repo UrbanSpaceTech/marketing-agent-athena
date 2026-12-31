@@ -178,8 +178,10 @@ def competitors(session: Session, settings: Settings, args: NoArgs, now: datetim
     for name in dict.fromkeys(c.name for c in rows):
         review = (session.query(CompetitorReview).filter(CompetitorReview.competitor == name)
                   .order_by(CompetitorReview.window_date.desc()).first())
+        # Posts may be saved under the page's handle (the saved ID), as the screen allows for.
+        aliases = {name} | {c.external_id for c in rows if c.name == name and c.external_id}
         posts = (session.query(CompetitorPost)
-                 .filter(CompetitorPost.competitor == name, CompetitorPost.platform == "instagram")
+                 .filter(CompetitorPost.competitor.in_(aliases), CompetitorPost.platform == "instagram")
                  .all())
         rated = bool(review and review.place_rating)
         sampled = sampled or (rated and bool(_sampled(settings, "google_places"))) \
