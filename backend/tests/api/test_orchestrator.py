@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from athena.api import deps, routes_orchestrator
 from athena.api.app import create_app
 from athena.config import Settings
-from athena.db.models import (AiSummary, ChannelStat, CompetitorPost, CompetitorReview, GoogleReview,
+from athena.db.models import (AiSummary, ChannelStat, Competitor, CompetitorPost, CompetitorReview, GoogleReview,
                               IngestRun, OwnPost, ReviewTotal)
 
 KEY = "k" * 40
@@ -136,7 +136,11 @@ def test_competitors_match_the_table_on_the_screen(session):
                          star_rating=5, comment="SECRET", reviewer="Bo", place_rating=4.8,
                          place_review_count=816),
         CompetitorPost(source_id="i1", competitor="StorHub", platform="instagram", text="theirs",
-                       window_date=NOW - timedelta(days=5))])
+                       window_date=NOW - timedelta(days=5)),
+        # Some posts are saved under the page's handle, which is the competitor's saved ID.
+        Competitor(name="StorHub", platform="instagram", external_id="storhub.handle"),
+        CompetitorPost(source_id="i2", competitor="storhub.handle", platform="instagram", text="theirs",
+                       window_date=NOW - timedelta(days=6))])
     session.commit()
 
     reply = ask(client(session), "competitors")
@@ -144,7 +148,7 @@ def test_competitors_match_the_table_on_the_screen(session):
 
     theirs = {c["name"]: c for c in out["competitors"]}
     assert theirs["StorHub"]["google_rating"] == 4.8 and theirs["StorHub"]["google_reviews"] == 816
-    assert theirs["StorHub"]["instagram_posts_last_4_weeks"] == 1
+    assert theirs["StorHub"]["instagram_posts_last_4_weeks"] == 2
     assert theirs["Extra Space Asia"]["google_rating"] is None
     assert out["us"]["google_reviews"] == 83
     assert "SECRET" not in reply.text
