@@ -63,6 +63,8 @@ x-app-env: &app_env
   - GA4_PROPERTY_ID=
   # Customer Chats tab: a read-only login on the Sales database; see deploy/README.md
   - SALES_DATABASE_URL=
+  # The Orchestrator's read-only route; 32+ characters, empty = off
+  - ORCHESTRATOR_API_KEY=
   # Zoho CRM
   - ZOHO_CLIENT_ID=
   - ZOHO_CLIENT_SECRET=
@@ -95,6 +97,26 @@ services:
       - urbanspace_intra
     environment: *app_env
     restart: always
+
+  orchestrator-gateway:
+    # The Copilot Studio Orchestrator's way in: an MCP server with read-only tools that asks the
+    # api above. It gets only the settings listed here, never the app's secrets. It will not start
+    # until they are filled in. See gateway/marketing_gateway/app.py.
+    image: ghcr.io/urbanspacetech/marketing-orchestrator-gateway:latest
+    container_name: marketing-orchestrator-gateway
+    hostname: marketing-orchestrator-gateway
+    networks:
+      - urbanspace_intra
+    environment:
+      - ORCHESTRATOR_API_KEY=
+      - GATEWAY_AUTH=access
+      - GATEWAY_CF_TEAM_DOMAIN=
+      - GATEWAY_CF_AUD=
+      - GATEWAY_CF_CLIENT_IDS=
+      - AGENT_API_URL=http://athena-api:8000
+    expose:
+      - "8090"
+    restart: unless-stopped
 
   cloudflared:
     container_name: cloudflared

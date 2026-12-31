@@ -62,6 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from athena.api.routes_config import router as config_router
     app.include_router(config_router)
 
+    from athena.api.routes_orchestrator import router as orchestrator_router
+    app.include_router(orchestrator_router)
+
     from pathlib import Path
 
     # The empty-string check matters: Path("") is the CWD and is_dir() is True,
